@@ -1,0 +1,516 @@
+// Cinematic Artist Universe Engine (BC,NR, Playboi Carti, Kanye West, Lil Wayne, Young Thug, Travis Scott, Don Toliver)
+// Full-stage background layers + foreground characters + signature progress bars + per-song variation. 100% local, 0 tokens.
+
+(function () {
+  const bats = [];
+  const fgParts = [];
+  const stars = Array.from({ length: 50 }, () => ({
+    ang: Math.random() * Math.PI * 2,
+    dist: Math.random(),
+    spd: 0.24 + Math.random() * 0.56,
+    col: ["#f472b6", "#38bdf8", "#facc15", "#c084fc", "#ffffff"][Math.floor(Math.random() * 5)],
+  }));
+  const drips = Array.from({ length: 14 }, (_, i) => ({
+    pos: 0.06 + (i / 14) * 0.88 + (Math.random() - 0.5) * 0.03,
+    phase: Math.random() * Math.PI * 2,
+    len: 8 + Math.random() * 14,
+    w: 3.4 + Math.random() * 3.4,
+  }));
+
+  function hashStr(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return Math.abs(h);
+  }
+
+  function rr(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  function ptOnRect(u, x, y, w, h, r) {
+    const sw = Math.max(1, w - 2 * r), sh = Math.max(1, h - 2 * r), arc = (Math.PI / 2) * r;
+    const per = 2 * sw + 2 * sh + 4 * arc;
+    let d = (((u % 1) + 1) % 1) * per;
+    if (d < sw) return { x: x + r + d, y }; d -= sw;
+    if (d < arc) { const a = -Math.PI / 2 + d / r; return { x: x + w - r + Math.cos(a) * r, y: y + r + Math.sin(a) * r }; } d -= arc;
+    if (d < sh) return { x: x + w, y: y + r + d }; d -= sh;
+    if (d < arc) { const a = d / r; return { x: x + w - r + Math.cos(a) * r, y: y + h - r + Math.sin(a) * r }; } d -= arc;
+    if (d < sw) return { x: x + w - r - d, y: y + h }; d -= sw;
+    if (d < arc) { const a = Math.PI / 2 + d / r; return { x: x + r + Math.cos(a) * r, y: y + h - r + Math.sin(a) * r }; } d -= arc;
+    if (d < sh) return { x, y: y + h - r - d }; d -= sh;
+    const a = Math.PI + d / r; return { x: x + r + Math.cos(a) * r, y: y + r + Math.sin(a) * r };
+  }
+
+  function drawRealisticBat(ctx, x, y, size, flap, color, tilt, eyes) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt || 0);
+    const wBeat = Math.sin(flap);
+    const tipY = wBeat * size * 0.72;
+    const midY = wBeat * size * 0.36;
+    const spread = 1 - Math.abs(wBeat) * 0.15;
+    const s = size;
+
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.14, -s * 0.08);
+    ctx.quadraticCurveTo(-s * 0.46 * spread, -s * 0.58 + midY, -s * 0.64 * spread, -s * 0.44 + midY);
+    ctx.quadraticCurveTo(-s * 0.94 * spread, -s * 0.38 + tipY, -s * 1.18 * spread, -s * 0.04 + tipY);
+    ctx.quadraticCurveTo(-s * 0.9 * spread, s * 0.06 + tipY * 0.6, -s * 0.78 * spread, s * 0.26 + midY * 0.5);
+    ctx.quadraticCurveTo(-s * 0.58 * spread, s * 0.1 + midY * 0.3, -s * 0.44 * spread, s * 0.3);
+    ctx.quadraticCurveTo(-s * 0.26 * spread, s * 0.15, -s * 0.12, s * 0.36);
+    ctx.lineTo(0, s * 0.48);
+    ctx.lineTo(s * 0.12, s * 0.36);
+    ctx.quadraticCurveTo(s * 0.26 * spread, s * 0.15, s * 0.44 * spread, s * 0.3);
+    ctx.quadraticCurveTo(s * 0.58 * spread, s * 0.1 + midY * 0.3, s * 0.78 * spread, s * 0.26 + midY * 0.5);
+    ctx.quadraticCurveTo(s * 0.9 * spread, s * 0.06 + tipY * 0.6, s * 1.18 * spread, -s * 0.04 + tipY);
+    ctx.quadraticCurveTo(s * 0.94 * spread, -s * 0.38 + tipY, s * 0.64 * spread, -s * 0.44 + midY);
+    ctx.quadraticCurveTo(s * 0.46 * spread, -s * 0.58 + midY, s * 0.14, -s * 0.08);
+    ctx.lineTo(s * 0.19, -s * 0.38);
+    ctx.lineTo(s * 0.06, -s * 0.2);
+    ctx.lineTo(-s * 0.06, -s * 0.2);
+    ctx.lineTo(-s * 0.19, -s * 0.38);
+    ctx.closePath();
+    ctx.fill();
+
+    if (eyes && s > 10) {
+      ctx.fillStyle = "#ff1a1a";
+      ctx.beginPath();
+      ctx.arc(-s * 0.06, -s * 0.08, 1.1, 0, Math.PI * 2);
+      ctx.arc(s * 0.06, -s * 0.08, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawConcorde(ctx, x, y, sc, color) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(17, 0.5); ctx.lineTo(6, -1.7); ctx.lineTo(-6, -1.7);
+    ctx.lineTo(-13.5, -6.5); ctx.lineTo(-16, -6); ctx.lineTo(-13.5, -1.2);
+    ctx.lineTo(-16, 0.5); ctx.lineTo(-13, 1.9); ctx.lineTo(-11, 2.3);
+    ctx.quadraticCurveTo(-4.5, 3.8, -10.5, 6.4); ctx.lineTo(-2.5, 2.1); ctx.lineTo(9.5, 1.6);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCornerWeb(ctx, cx, cy, sx, sy, col) {
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(sx, sy);
+    ctx.strokeStyle = col; ctx.lineWidth = 1.1; ctx.globalAlpha = 0.65;
+    for (let a = 0; a <= 5; a++) {
+      const ang = (a / 5) * (Math.PI / 2);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ang) * 36, Math.sin(ang) * 36); ctx.stroke();
+    }
+    for (let r = 9; r <= 32; r += 7.5) {
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI / 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Returns { scene, specialBar, plasticSheen, seedVar } or null if not one of the special artist universes
+  function pickCinematicTheme(meta) {
+    const track = (meta.name || "").toLowerCase();
+    const album = (meta.album || "").toLowerCase();
+    const artist = (meta.artists || "").toLowerCase();
+    const seed = hashStr(`${track}|${album}|${artist}`);
+    const seedVar = (seed % 100) / 100; // 0..0.99 unique per-song variation!
+
+    // 1. BLACK COUNTRY, NEW ROAD (Every album, special love for Ants From Up There / Basketball Shoes!)
+    if (artist.includes("black country, new road")) {
+      if (album.includes("ants from up there") || track.includes("basketball shoes") || track.includes("concorde")) {
+        if (track.includes("snow globes")) return { scene: "bcnr_snow", specialBar: "concorde", plasticSheen: true, seedVar };
+        if (track.includes("concorde") || track.includes("chaos space")) return { scene: "bcnr_concorde", specialBar: "concorde", plasticSheen: true, seedVar };
+        return { scene: "bcnr_shoes", specialBar: "concorde", plasticSheen: true, seedVar };
+      }
+      if (album.includes("for the first time")) {
+        return { scene: "bcnr_shoes", specialBar: null, plasticSheen: false, seedVar };
+      }
+      return { scene: "ye_mbdtf", specialBar: null, plasticSheen: false, seedVar };
+    }
+
+    // 2. PLAYBOI CARTI (Every album + per-song Opium / Vamp / Rage / Die Lit / MUSIC distinction!)
+    if (artist.includes("playboi carti")) {
+      if (album.includes("whole lotta red") || track.includes("vamp") || track.includes("king vamp")) {
+        if (/\b(stop breathing|rockstar made|on that time|new tank|jumpoutthehouse|meh|no sl33p)\b/.test(track)) {
+          return { scene: "carti_rage", specialBar: "carti_rage", plasticSheen: false, seedVar };
+        }
+        if (/\b(sky|over|control|iloveuihateu|place|f33l lik3 dyin)\b/.test(track)) {
+          return { scene: "carti_sky", specialBar: "vamp_fangs", plasticSheen: false, seedVar };
+        }
+        return { scene: "carti_vamp", specialBar: "vamp_fangs", plasticSheen: false, seedVar };
+      }
+      if (album.includes("die lit") || track.includes("r.i.p.") || track.includes("long time")) {
+        return { scene: "carti_dielit", specialBar: null, plasticSheen: false, seedVar };
+      }
+      if (album === "music" || album.includes("i am music") || track.includes("crank") || track.includes("evilj0rdan")) {
+        return { scene: "carti_music", specialBar: null, plasticSheen: false, seedVar };
+      }
+      return { scene: seed % 2 === 0 ? "carti_vamp" : "carti_sky", specialBar: "vamp_fangs", plasticSheen: false, seedVar };
+    }
+
+    // 3. KANYE WEST / YE (Every single album!)
+    if (artist.includes("kanye west") || artist.includes("kids see ghosts") || /\bye\b/.test(artist)) {
+      if (album.includes("graduation")) return { scene: "ye_grad", specialBar: null, plasticSheen: false, seedVar };
+      if (album.includes("808s") || album.includes("heartbreak")) return { scene: "ye_808", specialBar: null, plasticSheen: false, seedVar };
+      if (album.includes("dark twisted fantasy") || album.includes("watch the throne")) return { scene: "ye_mbdtf", specialBar: null, plasticSheen: false, seedVar };
+      if (album.includes("yeezus")) return { scene: "ye_yeezus", specialBar: "carti_rage", plasticSheen: false, seedVar };
+      if (album.includes("life of pablo")) return { scene: "ye_tlop", specialBar: null, plasticSheen: false, seedVar };
+      if (album.includes("college dropout") || album.includes("late registration")) return { scene: "ye_mbdtf", specialBar: null, plasticSheen: false, seedVar };
+      if (album.includes("vultures")) return { scene: seed % 2 === 0 ? "carti_music" : "ye_yeezus", specialBar: null, plasticSheen: false, seedVar };
+      // Donda & ye handled cleanly by BorderFX per-track + subtle bg layer
+      return null;
+    }
+
+    // 4. LIL WAYNE (Lighter Flick flames + Martian UFO tractor beam!)
+    if (artist.includes("lil wayne")) {
+      if (album.includes("human being") || album.includes("rebirth") || /\b(phone home|martian|space|alien|et)\b/.test(track)) {
+        return { scene: "wayne_martian", specialBar: null, plasticSheen: false, seedVar };
+      }
+      return { scene: seed % 3 === 0 ? "wayne_martian" : "wayne_lighter", specialBar: null, plasticSheen: false, seedVar };
+    }
+
+    // 5. YOUNG THUG (YSL Emerald Slime drips + Sp5der 4-corner webs + descending spider!)
+    if (artist.includes("young thug")) {
+      if (album.includes("so much fun") || album.includes("slime") || /\b(slime|hot|surf|bad bad bad|ski)\b/.test(track)) {
+        return { scene: "thug_slime", specialBar: null, plasticSheen: false, seedVar };
+      }
+      return { scene: seed % 2 === 0 ? "thug_sp5der" : "thug_slime", specialBar: null, plasticSheen: false, seedVar };
+    }
+
+    // 6. TRAVIS SCOTT (Astroworld portal vortex, Utopia desert storm, Rodeo/Birds!)
+    if (artist.includes("travis scott")) {
+      if (album.includes("astroworld")) return { scene: "travis_astro", specialBar: null, plasticSheen: false, seedVar };
+      if (album.includes("utopia")) return { scene: "travis_utopia", specialBar: null, plasticSheen: false, seedVar };
+      return { scene: seed % 2 === 0 ? "travis_astro" : "travis_utopia", specialBar: null, plasticSheen: false, seedVar };
+    }
+
+    // 7. DON TOLIVER (OCTANE / Hardstone / Love Sick midnight highway + nitrous afterburner!)
+    if (artist.includes("don toliver")) {
+      return { scene: "don_octane", specialBar: "octane", plasticSheen: false, seedVar };
+    }
+
+    return null;
+  }
+
+  function clear() {
+    bats.length = 0;
+    fgParts.length = 0;
+  }
+
+  // Full-stage cinematic background layer
+  function drawBackground(canvas, dt, time, state) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height, cx = W / 2, cy = H / 2;
+    ctx.clearRect(0, 0, W, H);
+
+    const cin = state.cinematic;
+    if (!cin) { ctx.restore(); return; }
+    const sc = cin.scene;
+    const v = cin.seedVar || 0.5;
+    const playing = state.isPlaying;
+
+    if (sc === "bcnr_shoes" || sc === "bcnr_concorde") {
+      const swell = 0.5 + Math.sin(time * (1.0 + v * 0.5)) * 0.5;
+      const lines = sc === "bcnr_shoes" ? 5 : 3;
+      for (let l = 0; l < lines; l++) {
+        const y0 = H * (0.14 + l * (0.72 / Math.max(1, lines - 1)));
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 6) {
+          const env = Math.sin((x / W) * Math.PI);
+          const y = y0 + Math.sin(x * (0.02 + v * 0.01) - time * (3.2 + l * 0.7) + l) * (4 + swell * 11) * env;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = l % 2 === 0 ? `rgba(252,211,77,${0.14 + swell * 0.18})` : `rgba(248,113,113,${0.1 + swell * 0.15})`;
+        ctx.lineWidth = 1.2; ctx.stroke();
+      }
+    } else if (sc === "ye_grad") {
+      for (const st of stars) {
+        if (playing) { st.dist += dt * st.spd * (0.85 + v * 0.4); if (st.dist > 1) st.dist = 0.04; }
+        const r1 = st.dist * Math.max(W, H) * 0.62;
+        const r2 = Math.max(0, st.dist - 0.08) * Math.max(W, H) * 0.62;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(st.ang) * r2, cy + Math.sin(st.ang) * r2);
+        ctx.lineTo(cx + Math.cos(st.ang) * r1, cy + Math.sin(st.ang) * r1);
+        ctx.strokeStyle = st.col; ctx.globalAlpha = st.dist * 0.72; ctx.lineWidth = 1.4 + st.dist * 1.4; ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else if (sc === "carti_vamp" || sc === "carti_sky") {
+      const pulse = 0.5 + Math.sin(time * (2.6 + v)) * 0.5;
+      const col = sc === "carti_sky" ? "192,38,211" : "220,38,38";
+      for (let i = -2; i <= 2; i++) {
+        const g = ctx.createLinearGradient(cx + i * 80, 0, cx + i * 130, H);
+        g.addColorStop(0, `rgba(${col},${0.14 + pulse * 0.1})`); g.addColorStop(1, `rgba(${col},0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(cx + i * 75 - 14, 0); ctx.lineTo(cx + i * 75 + 14, 0);
+        ctx.lineTo(cx + i * 135 + 38, H); ctx.lineTo(cx + i * 135 - 38, H);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (sc === "ye_mbdtf" || sc === "ye_tlop") {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(time * (0.07 + v * 0.05));
+      const rgb = sc === "ye_tlop" ? "249,115,22" : "250,204,21";
+      for (let i = 0; i < 12; i++) {
+        ctx.rotate(Math.PI / 6);
+        const g = ctx.createLinearGradient(0, 0, 0, -W * 0.6);
+        g.addColorStop(0, `rgba(${rgb},0.16)`); g.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.lineTo(30, -W * 0.6); ctx.lineTo(-30, -W * 0.6); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    } else if (sc === "ye_yeezus") {
+      const sy = ((time * (0.45 + v * 0.3)) % 1) * H;
+      const g = ctx.createLinearGradient(0, sy - 20, 0, sy + 20);
+      g.addColorStop(0, "rgba(239,68,68,0)"); g.addColorStop(0.5, "rgba(239,68,68,0.42)"); g.addColorStop(1, "rgba(239,68,68,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, sy - 20, W, 40);
+    } else if (sc === "travis_astro") {
+      ctx.save(); ctx.translate(cx, cy);
+      for (let r = 0; r < 5; r++) {
+        const rad = 85 + r * 48 + ((time * (20 + v * 14)) % 48);
+        ctx.beginPath(); ctx.ellipse(0, 0, rad * 1.45, rad * 0.62, time * 0.14 + r * 0.3, 0, Math.PI * 2);
+        ctx.strokeStyle = r % 2 === 0 ? "rgba(245,158,11,0.22)" : "rgba(99,102,241,0.22)";
+        ctx.lineWidth = 1.4; ctx.stroke();
+      }
+      ctx.restore();
+    } else if (sc === "don_octane") {
+      for (let i = 0; i < 20; i++) {
+        const y = (i / 20) * H;
+        const len = 65 + (i % 4) * 38;
+        const x = W - (((time * (360 + (i % 3) * 140 + v * 90) + i * 97) % (W + len)));
+        const g = ctx.createLinearGradient(x, y, x + len, y);
+        g.addColorStop(0, "rgba(56,189,248,0)"); g.addColorStop(1, i % 2 === 0 ? "rgba(56,189,248,0.26)" : "rgba(240,171,252,0.22)");
+        ctx.strokeStyle = g; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Foreground character/border layer (returns true if it drew a custom cinematic border)
+  function drawForeground(canvas, pad, radius, dt, time, state) {
+    const cin = state.cinematic;
+    if (!cin) return false;
+    const sc = cin.scene;
+    if (!["carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "wayne_lighter", "wayne_martian"].includes(sc)) {
+      return false; // Let BorderFX draw the 100-effect border on top of our cinematic background!
+    }
+
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0) return true;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+    }
+
+    const ctx = canvas.getContext("2d");
+    ctx.save(); ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height, bx = pad, by = pad, bw = W - pad * 2, bh = H - pad * 2, br = radius;
+    ctx.clearRect(0, 0, W, H);
+    const playing = state.isPlaying;
+    const v = cin.seedVar || 0.5;
+
+    if (sc === "carti_vamp" || sc === "carti_sky") {
+      const isSky = sc === "carti_sky";
+      rr(ctx, bx, by, bw, bh, br);
+      ctx.strokeStyle = isSky ? "rgba(232,121,249,0.65)" : "rgba(220,38,38,0.82)";
+      ctx.lineWidth = 2.1; ctx.shadowColor = isSky ? "#c026d3" : "#dc2626"; ctx.shadowBlur = 14; ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      if (!isSky) {
+        ctx.fillStyle = "#b91c1c";
+        for (const d of drips) {
+          const x = bx + br + d.pos * (bw - br * 2);
+          const st = (d.len * 0.7) + Math.sin(time * (1.3 + v * 0.5) + d.phase) * 4.5;
+          ctx.beginPath();
+          ctx.moveTo(x - d.w * 0.55, by + bh);
+          ctx.quadraticCurveTo(x - d.w * 0.2, by + bh + st * 0.7, x, by + bh + st);
+          ctx.quadraticCurveTo(x + d.w * 0.2, by + bh + st * 0.7, x + d.w * 0.55, by + bh);
+          ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.arc(x, by + bh + st, d.w * 0.34, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      if (playing && bats.length < (isSky ? 6 : 9) && Math.random() < (isSky ? 0.06 : 0.1)) {
+        const left = Math.random() < 0.5;
+        const depth = Math.random();
+        bats.push({
+          x: left ? bx - 6 : bx + bw + 6,
+          y: by + bh * (0.2 + Math.random() * 0.7),
+          vx: (left ? 1 : -1) * ((isSky ? 24 : 36) + depth * 52),
+          vy: -(8 + Math.random() * 20),
+          size: 6 + depth * 10,
+          flap: Math.random() * 6,
+          life: 1,
+          col: isSky ? "#f0abfc" : (depth > 0.65 ? "#180407" : "#ef4444"),
+          eyes: !isSky && depth > 0.65,
+        });
+      }
+    } else if (sc === "thug_slime") {
+      rr(ctx, bx, by, bw, bh, br);
+      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 2.4; ctx.shadowColor = "#22c55e"; ctx.shadowBlur = 14; ctx.stroke();
+      ctx.shadowBlur = 0;
+      for (const d of drips) {
+        const x = bx + br + d.pos * (bw - br * 2);
+        const st = (d.len * 0.8) + Math.sin(time * (1.5 + v * 0.5) + d.phase) * 5;
+        const sg = ctx.createLinearGradient(x, by, x, by + st);
+        sg.addColorStop(0, "#22c55e"); sg.addColorStop(1, "#bef264");
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.moveTo(x - d.w * 0.7, by);
+        ctx.quadraticCurveTo(x - d.w * 0.25, by + st * 0.75, x, by + st);
+        ctx.quadraticCurveTo(x + d.w * 0.25, by + st * 0.75, x + d.w * 0.7, by);
+        ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.arc(x, by + st, d.w * 0.4, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (sc === "thug_sp5der") {
+      rr(ctx, bx, by, bw, bh, br);
+      ctx.strokeStyle = "rgba(244,114,182,0.55)"; ctx.lineWidth = 1.6; ctx.shadowColor = "#ec4899"; ctx.shadowBlur = 10; ctx.stroke();
+      drawCornerWeb(ctx, bx + 4, by + 4, 1, 1, "#f472b6");
+      drawCornerWeb(ctx, bx + bw - 4, by + 4, -1, 1, "#fde047");
+      drawCornerWeb(ctx, bx + 4, by + bh - 4, 1, -1, "#fde047");
+      drawCornerWeb(ctx, bx + bw - 4, by + bh - 4, -1, -1, "#f472b6");
+      const spY = by + 18 + Math.sin(time * (1.6 + v * 0.6)) * 13;
+      const spX = bx + bw - 26;
+      ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(spX, by); ctx.lineTo(spX, spY); ctx.stroke();
+      ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(spX, spY, 3.2, 0, Math.PI * 2); ctx.fill();
+    } else if (sc === "wayne_lighter") {
+      rr(ctx, bx, by, bw, bh, br);
+      ctx.strokeStyle = "rgba(251,191,36,0.75)"; ctx.lineWidth = 2.1; ctx.shadowColor = "#f59e0b"; ctx.shadowBlur = 16; ctx.stroke();
+      if (playing) {
+        for (let i = 0; i < 16; i++) {
+          const fx = bx + br + (i / 15) * (bw - br * 2);
+          const fh = 9 + Math.abs(Math.sin(time * (8.5 + v * 2) + i * 1.7)) * 15;
+          const fg = ctx.createLinearGradient(fx, by + bh, fx, by + bh - fh);
+          fg.addColorStop(0, "rgba(234,88,12,0.75)"); fg.addColorStop(0.6, "rgba(251,191,36,0.55)"); fg.addColorStop(1, "rgba(254,240,138,0)");
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.moveTo(fx - 7, by + bh); ctx.quadraticCurveTo(fx + Math.sin(time * 12 + i) * 4, by + bh - fh, fx + 7, by + bh); ctx.fill();
+        }
+        if (Math.random() < 0.48) {
+          const pt = ptOnRect(0.45 + Math.random() * 0.4, bx, by, bw, bh, br);
+          fgParts.push({ x: pt.x, y: pt.y, vx: (Math.random() - 0.5) * 20, vy: -(16 + Math.random() * 24), life: 1, r: 1.5, c: "#fef08a" });
+        }
+      }
+    } else if (sc === "wayne_martian") {
+      rr(ctx, bx, by, bw, bh, br);
+      ctx.strokeStyle = "rgba(74,222,128,0.5)"; ctx.lineWidth = 1.6; ctx.shadowColor = "#22c55e"; ctx.shadowBlur = 12; ctx.stroke();
+      const ux = bx + bw * 0.5 + Math.sin(time * (1.1 + v * 0.4)) * (bw * 0.34);
+      const uy = by - 5 + Math.cos(time * 3) * 2;
+      const bg = ctx.createLinearGradient(ux, uy, ux, by + 36);
+      bg.addColorStop(0, "rgba(74,222,128,0.45)"); bg.addColorStop(1, "rgba(74,222,128,0)");
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.moveTo(ux - 6, uy + 4); ctx.lineTo(ux + 6, uy + 4); ctx.lineTo(ux + 24, by + 36); ctx.lineTo(ux - 24, by + 36); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#c084fc"; ctx.beginPath(); ctx.arc(ux, uy - 2, 5.8, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.ellipse(ux, uy + 1, 12.5, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#4ade80"; ctx.beginPath(); ctx.arc(ux - 5.5, uy + 1, 1.3, 0, Math.PI * 2); ctx.arc(ux, uy + 1.5, 1.3, 0, Math.PI * 2); ctx.arc(ux + 5.5, uy + 1, 1.3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    for (let i = bats.length - 1; i >= 0; i--) {
+      const b = bats[i];
+      b.x += b.vx * dt; b.y += b.vy * dt; b.flap += dt * 16; b.life -= dt * 0.45;
+      if (b.life <= 0) { bats.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.min(1, b.life * 1.5);
+      ctx.shadowColor = b.eyes ? "#dc2626" : b.col; ctx.shadowBlur = b.eyes ? 12 : 6;
+      drawRealisticBat(ctx, b.x, b.y, b.size, b.flap, b.col, b.vx * 0.004, b.eyes);
+    }
+    ctx.globalAlpha = 1; ctx.shadowBlur = 6;
+    for (let i = fgParts.length - 1; i >= 0; i--) {
+      const p = fgParts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 1.3;
+      if (p.life <= 0) { fgParts.splice(i, 1); continue; }
+      ctx.globalAlpha = p.life * 0.9; ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    return true;
+  }
+
+  // Special Progress Bars (Concorde Mach Cone, Carti Vampire Fangs, Carti/Yeezus Rage Waveform, Don Toliver OCTANE Nitrous)
+  function drawSpecialBar(canvas, tipEl, ratio, time, state) {
+    const mode = state.cinematic?.specialBar;
+    if (!mode) return false;
+
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0) return true;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+    }
+
+    if (tipEl) tipEl.style.display = "none";
+    const ctx = canvas.getContext("2d");
+    ctx.save(); ctx.scale(dpr, dpr);
+    const w = rect.width, h = rect.height, mid = h / 2;
+    const ex = Math.max(18, Math.min(w - 18, ratio * w));
+    const playing = state.isPlaying;
+    ctx.clearRect(0, 0, w, h);
+
+    ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(w - 4, mid);
+    ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.stroke();
+
+    if (mode === "concorde") {
+      const g = ctx.createLinearGradient(0, 0, ex, 0);
+      g.addColorStop(0, "rgba(254,243,199,0.1)"); g.addColorStop(0.7, state.palette.accent); g.addColorStop(1, "#ffffff");
+      ctx.strokeStyle = g; ctx.lineWidth = 2.1; ctx.shadowColor = state.palette.accent; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.moveTo(4, mid - 2); ctx.lineTo(ex - 12, mid - 1.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4, mid + 2); ctx.lineTo(ex - 12, mid + 1.5); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(ex + 16, mid); ctx.lineTo(ex - 6, mid - 10); ctx.moveTo(ex + 16, mid); ctx.lineTo(ex - 6, mid + 10); ctx.stroke();
+      drawConcorde(ctx, ex, mid + (playing ? Math.sin(time * 3) * 1.1 : 0), 0.92, "#ffffff");
+    } else if (mode === "vamp_fangs") {
+      const g = ctx.createLinearGradient(0, 0, ex, 0);
+      g.addColorStop(0, "#7f1d1d"); g.addColorStop(0.8, "#dc2626"); g.addColorStop(1, "#fecaca");
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid); ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 12; ctx.stroke();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.moveTo(ex - 5, mid - 1); ctx.lineTo(ex - 2.5, mid + 8); ctx.lineTo(ex - 0.5, mid - 1); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(ex + 0.5, mid - 1); ctx.lineTo(ex + 2.5, mid + 8); ctx.lineTo(ex + 5, mid - 1); ctx.fill();
+      ctx.fillStyle = "#dc2626"; ctx.beginPath(); ctx.arc(ex + 2.5, mid + 8.5, 1.3, 0, Math.PI * 2); ctx.fill();
+    } else if (mode === "carti_rage") {
+      ctx.beginPath(); ctx.moveTo(4, mid);
+      const segs = Math.max(10, Math.floor(ex / 7));
+      for (let i = 1; i <= segs; i++) {
+        const px = 4 + ((ex - 4) * i) / segs;
+        ctx.lineTo(px, mid + (playing ? Math.sin(i * 2.1 + time * 26) * 4.5 : 0));
+      }
+      ctx.strokeStyle = "#ff2a2a"; ctx.lineWidth = 2.8; ctx.shadowColor = "#ff1a1a"; ctx.shadowBlur = 14; ctx.stroke();
+    } else if (mode === "octane") {
+      const g = ctx.createLinearGradient(0, 0, ex, 0);
+      g.addColorStop(0, "#4c1d95"); g.addColorStop(0.75, "#38bdf8"); g.addColorStop(1, "#ffffff");
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid); ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.shadowColor = "#38bdf8"; ctx.shadowBlur = 14; ctx.stroke();
+      if (playing) {
+        const fl = 14 + Math.sin(time * 28) * 6;
+        const fg = ctx.createLinearGradient(ex, mid, ex - fl, mid);
+        fg.addColorStop(0, "#ffffff"); fg.addColorStop(0.45, "#38bdf8"); fg.addColorStop(1, "rgba(124,58,237,0)");
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.moveTo(ex, mid - 5); ctx.lineTo(ex - fl, mid); ctx.lineTo(ex, mid + 5); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore();
+    return true;
+  }
+
+  window.CinematicFX = {
+    pickCinematicTheme,
+    drawBackground,
+    drawForeground,
+    drawSpecialBar,
+    clear,
+  };
+})();
