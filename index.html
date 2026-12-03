@@ -743,16 +743,25 @@
       });
     }
 
+    let cachedToken = "";
+    let cachedTokenAt = 0;
     async function spApi(path, opts = {}) {
-      const tok = await fetch("/api/token").then(r => r.json());
-      if (!tok || !tok.accessToken) return { ok: false, status: 401, data: null };
+      let tok = cachedToken;
+      if (!tok || Date.now() - cachedTokenAt > 55000) {
+        const d = await fetch("/api/token").then(r => r.json()).catch(() => null);
+        tok = d && d.accessToken ? d.accessToken : "";
+        if (tok) { cachedToken = tok; cachedTokenAt = Date.now(); }
+      }
+      if (!tok) return { ok: false, status: 401, data: null, errMsg: "Token yok" };
       const res = await fetch(`https://api.spotify.com/v1/${path}`, {
         ...opts,
-        headers: { Authorization: `Bearer ${tok.accessToken}`, ...(opts.headers || {}) },
+        headers: { Authorization: `Bearer ${tok}`, ...(opts.headers || {}) },
       });
+      if (res.status === 401) { cachedToken = ""; cachedTokenAt = 0; }
       let data = null;
       try { data = await res.json(); } catch {}
-      return { ok: res.ok, status: res.status, data };
+      const errMsg = data?.error?.message || "";
+      return { ok: res.ok, status: res.status, data, errMsg };
     }
 
     async function addToQueue(uri, name) {
@@ -857,26 +866,24 @@
     async function openArtistView(artistName, artistId) {
       if (!artistName) return;
       if (state.cinemaMode) setCinemaMode(false);
-      state.artistView = { name: artistName, id: artistId || null, loading: true, topTracks: [], albums: [], selectedAlbum: null, albumTracks: [] };
+      state.artistView = { name: artistName, id: artistId || null, loading: true, topTracks: [], albums: [], selectedAlbum: null, albumTracks: [], errMsg: "" };
       state.tab = "artist";
       renderSide();
 
       const norm = artistName.toLowerCase().trim();
-      const qArtist = `artist:"${artistName}"`;
-      const reqs = [
-        spApi(`search?q=${encodeURIComponent(qArtist)}&type=track&limit=10&offset=0`),
-        spApi(`search?q=${encodeURIComponent(qArtist)}&type=album&limit=10&offset=0`),
-        spApi(`search?q=${encodeURIComponent(qArtist)}&type=album&limit=10&offset=10`),
-        spApi(`search?q=${encodeURIComponent(qArtist)}&type=album&limit=10&offset=20`),
-        artistId ? spApi(`artists/${encodeURIComponent(artistId)}/albums?include_groups=album,single&limit=10`) : Promise.resolve({ ok: false })
-      ];
-      const [trkR, al1, al2, al3, directAl] = await Promise.all(reqs);
-
-      let rawTracks = trkR.ok ? (trkR.data?.tracks?.items || []) : [];
-      if (!rawTracks.length) {
-        const fb = await spApi(`search?q=${encodeURIComponent(artistName)}&type=track&limit=10`);
-        if (fb.ok) rawTracks = fb.data?.tracks?.items || [];
+      const mkt = state.userCountry ? `&market=${encodeURIComponent(state.userCountry)}` : "";
+      let r = await spApi(`search?q=${encodeURIComponent(artistName)}&type=track,album&limit=10${mkt}`);
+      if (!r.ok) r = await spApi(`search?q=${encodeURIComponent(artistName)}&type=track,album&limit=5`);
+      if (!r.ok) {
+        state.artistView.loading = false;
+        state.artistView.errMsg = r.status === 429
+          ? "Spotify hız limiti (429) — birkaç saniye bekleyip tekrar tıkla."
+          : `Spotify sanatçı verisi vermedi (${r.status}${r.errMsg ? ": " + r.errMsg : ""}).`;
+        renderSide();
+        return;
       }
+
+      const rawTracks = r.data?.tracks?.items || [];
       const matchedTracks = rawTracks.filter(t => (t.artists || []).some(a => (a.name || "").toLowerCase().includes(norm)));
       const useTracks = matchedTracks.length ? matchedTracks : rawTracks;
       state.artistView.topTracks = useTracks.slice(0, 8).map(t => ({
@@ -886,15 +893,10 @@
         coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || t.album?.images?.[0]?.url || ""
       }));
 
-      let rawAlbums = [
-        ...(directAl.ok ? (directAl.data?.items || []) : []),
-        ...(al1.ok ? (al1.data?.albums?.items || []) : []),
-        ...(al2.ok ? (al2.data?.albums?.items || []) : []),
-        ...(al3.ok ? (al3.data?.albums?.items || []) : [])
-      ];
-      if (!rawAlbums.length) {
-        const fbAl = await spApi(`search?q=${encodeURIComponent(artistName)}&type=album&limit=10`);
-        if (fbAl.ok) rawAlbums = fbAl.data?.albums?.items || [];
+      let rawAlbums = [...(r.data?.albums?.items || [])];
+      if (rawAlbums.length >= 8) {
+        const p2 = await spApi(`search?q=${encodeURIComponent(artistName)}&type=album&limit=10&offset=10${mkt}`);
+        if (p2.ok && p2.data?.albums?.items?.length) rawAlbums.push(...p2.data.albums.items);
       }
       const byArtist = rawAlbums.filter(al => (al.artists || []).some(a => (a.name || "").toLowerCase().includes(norm)));
       const pool = byArtist.length ? byArtist : rawAlbums;
@@ -971,7 +973,7 @@
             list.appendChild(row);
           }
         } else if (!av.topTracks.length) {
-          list.innerHTML = '<div class="empty">Sanatçı verisi alınamadı.</div>';
+          list.innerHTML = `<div class="empty">${av.errMsg || "Sanatçı verisi alınamadı."}</div>`;
         }
         return;
       }
@@ -1773,31 +1775,40 @@
       state.searchLoading = true; state.searchError = "";
       renderSide();
       try {
-        const [trR, arR] = await Promise.all([
-          spApi(`search?q=${encodeURIComponent(q)}&type=track&limit=10`),
-          spApi(`search?q=${encodeURIComponent(q)}&type=artist&limit=3`)
-        ]);
+        const mkt = state.userCountry ? `&market=${encodeURIComponent(state.userCountry)}` : "";
+        let r = await spApi(`search?q=${encodeURIComponent(q)}&type=track,artist&limit=10${mkt}`);
+        if (!r.ok) r = await spApi(`search?q=${encodeURIComponent(q)}&type=track&limit=5`);
         if (seq !== searchSeq) return;
-        let tracks = trR.ok ? (trR.data?.tracks?.items || []) : [];
-        let artists = arR.ok ? (arR.data?.artists?.items || []) : [];
-        if (!tracks.length && !trR.ok) {
-          // Fallback to local /api/search if browser call failed
-          const loc = await fetch(`/api/search?q=${encodeURIComponent(q)}`).then(r => r.json()).catch(() => ({ items: [] }));
+        if (!r.ok) {
+          // Try local server fallback before reporting exact error
+          const loc = await fetch(`/api/search?q=${encodeURIComponent(q)}`).then(x => x.json()).catch(() => ({ items: [] }));
           if (seq !== searchSeq) return;
-          state.searchItems = loc.items || [];
-          state.searchArtists = [];
-        } else {
-          state.searchItems = tracks.map(t => ({
-            id: t.id, uri: t.uri, name: t.name,
-            artists: (t.artists || []).map(a => a.name).join(", "),
-            durationMs: t.duration_ms || 0,
-            coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || t.album?.images?.[0]?.url || ""
-          }));
-          state.searchArtists = artists.map(a => ({
-            id: a.id, name: a.name,
-            coverUrl: a.images?.[a.images.length - 1]?.url || a.images?.[0]?.url || ""
-          }));
+          if (loc.items && loc.items.length) {
+            state.searchItems = loc.items;
+            state.searchArtists = [];
+            state.searchLoading = false;
+            renderSide();
+            return;
+          }
+          state.searchItems = []; state.searchArtists = []; state.searchLoading = false;
+          state.searchError = r.status === 429
+            ? "Spotify hız limiti (429) — 3 saniye bekleyip Enter'a bas."
+            : `Spotify arama hatası (${r.status}${r.errMsg ? ": " + r.errMsg : ""})`;
+          renderSide();
+          return;
         }
+        const tracks = r.data?.tracks?.items || [];
+        const artists = (r.data?.artists?.items || []).slice(0, 3);
+        state.searchItems = tracks.map(t => ({
+          id: t.id, uri: t.uri, name: t.name,
+          artists: (t.artists || []).map(a => a.name).join(", "),
+          durationMs: t.duration_ms || 0,
+          coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || t.album?.images?.[0]?.url || ""
+        }));
+        state.searchArtists = artists.map(a => ({
+          id: a.id, name: a.name,
+          coverUrl: a.images?.[a.images.length - 1]?.url || a.images?.[0]?.url || ""
+        }));
         state.searchLoading = false;
         if (!state.searchItems.length && !state.searchArtists.length) {
           state.searchError = `"${q}" için sonuç bulunamadı.`;
@@ -1812,7 +1823,9 @@
     $("searchInput").oninput = (e) => {
       clearTimeout(searchTimer);
       const q = e.target.value;
-      searchTimer = setTimeout(() => runSearch(q), 260);
+      if (!q.trim()) { runSearch(""); return; }
+      if (q.trim().length < 2) return;
+      searchTimer = setTimeout(() => runSearch(q), 500);
     };
     $("searchInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { clearTimeout(searchTimer); runSearch($("searchInput").value); }
@@ -1901,8 +1914,11 @@
       syncVizUI();
       initSdk();
       spApi("me").then(r => {
-        if (r.ok && r.data?.display_name && !$("roomNickIn").value) {
-          $("roomNickIn").value = r.data.display_name.slice(0, 16);
+        if (r.ok && r.data) {
+          if (r.data.country) state.userCountry = r.data.country;
+          if (r.data.display_name && !$("roomNickIn").value) {
+            $("roomNickIn").value = r.data.display_name.slice(0, 16);
+          }
         }
       }).catch(() => {});
       const pls = await fetch("/api/playlists").then(r => r.json());
