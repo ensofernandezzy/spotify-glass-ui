@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Spotify Glass — Standalone</title>
+  <title>Enesify</title>
   <style>
     :root { --c1:#dc2626; --c2:#f59e0b; --accent:#fb923c; --ember:#fef08a; }
     * { box-sizing:border-box; margin:0; padding:0; user-select:none; }
@@ -63,17 +63,13 @@
     }
     .sp-btn:hover { filter:brightness(1.06); }
 
-    .layout { width:100%; height:100%; display:flex; align-items:stretch; gap:18px; min-height:0; perspective:1150px; }
-    .fx-wrap { position:relative; flex:1.35; min-width:0; display:flex; transform-style:preserve-3d; transition:transform .16s ease-out, max-width .35s ease; will-change:transform; }
+    .layout { width:100%; height:100%; display:flex; align-items:stretch; gap:18px; min-height:0; }
+    .fx-wrap { position:relative; flex:1.35; min-width:0; display:flex; transition:max-width .35s ease; }
     .border-cv { position:absolute; inset:-14px; width:calc(100% + 28px); height:calc(100% + 28px); pointer-events:none; z-index:20; }
     .player-card {
       position:relative; z-index:10; width:100%; height:100%; border-radius:24px; padding:22px 24px;
       display:flex; flex-direction:column; justify-content:space-between; gap:14px; min-width:0;
       transition:padding .3s ease;
-    }
-    .tilt-glare {
-      position:absolute; inset:0; border-radius:24px; pointer-events:none; z-index:15;
-      opacity:0; transition:opacity .25s ease;
     }
 
     .upper { display:flex; align-items:center; gap:22px; flex:1; min-height:0; }
@@ -278,17 +274,16 @@
     <div class="content">
       <!-- LOGIN -->
       <div id="loginCard" class="glass login-card hidden">
-        <h1>Spotify Glass (Standalone)</h1>
-        <p>Normal Spotify uygulamasını <strong>hiç açmadan</strong>, doğrudan bu pencereden müzik çal! (Spotify Premium gerektirir, sıfır token.)</p>
-        <button id="loginBtn" class="sp-btn">Spotify ile Bağlan (Ses Destekli)</button>
+        <h1>Enesify</h1>
+        <p>Normal Spotify uygulamasını <strong>hiç açmadan</strong>, doğrudan bu pencereden müzik çal! (Spotify Premium gerektirir.)</p>
+        <button id="loginBtn" class="sp-btn">Spotify ile Bağlan</button>
       </div>
 
-      <!-- MAIN STANDALONE WORKSPACE -->
+      <!-- MAIN WORKSPACE -->
       <div id="mainLayout" class="layout hidden">
         <div id="fxWrap" class="fx-wrap">
           <canvas id="borderCv" class="border-cv"></canvas>
           <div class="glass player-card" style="overflow:hidden;">
-            <div id="tiltGlare" class="tilt-glare"></div>
             <div id="plasticSheen" class="hidden" style="position:absolute;inset:0;pointer-events:none;opacity:.2;background:linear-gradient(128deg,transparent 22%,rgba(255,255,255,.55) 26%,transparent 31%,transparent 64%,rgba(255,255,255,.4) 68%,transparent 74%);"></div>
             <div id="upperBox" class="upper">
               <div class="cover-wrap">
@@ -716,7 +711,7 @@
         player.addListener("ready", ({ device_id }) => {
           deviceId = device_id;
           $("sdkDot").classList.add("ready");
-          $("sdkStatus").textContent = "Standalone Hazır (Spotify açmadan çalar)";
+          $("sdkStatus").textContent = "Enesify Hazır";
         });
         player.addListener("not_ready", () => {
           $("sdkDot").classList.remove("ready");
@@ -783,25 +778,6 @@
       if (state.showLyrics && state.trackId) loadLyrics();
     };
     $("lyricsBackBtn").onclick = () => $("lyricsBtn").click();
-
-    // 1. 3D Mouse Tilt + Glass Glare on player card
-    const fxWrapEl = $("fxWrap");
-    const tiltGlareEl = $("tiltGlare");
-    fxWrapEl.addEventListener("pointermove", (e) => {
-      if (dragging) return;
-      const r = fxWrapEl.getBoundingClientRect();
-      if (!r.width || !r.height) return;
-      const nx = (e.clientX - r.left) / r.width - 0.5;
-      const ny = (e.clientY - r.top) / r.height - 0.5;
-      fxWrapEl.style.transform = `rotateY(${(nx * 8).toFixed(2)}deg) rotateX(${(-ny * 7).toFixed(2)}deg)`;
-      tiltGlareEl.style.opacity = "0.75";
-      tiltGlareEl.style.background = `radial-gradient(circle 280px at ${((nx + 0.5) * 100).toFixed(1)}% ${((ny + 0.5) * 100).toFixed(1)}%, rgba(255,255,255,0.16), transparent 65%)`;
-    });
-    const resetTilt = () => {
-      fxWrapEl.style.transform = "";
-      tiltGlareEl.style.opacity = "0";
-    };
-    fxWrapEl.addEventListener("pointerleave", resetTilt);
 
     // 2. Cinema / Zen Fullscreen Vibe Mode
     state.cinemaMode = false;
@@ -897,9 +873,9 @@
       if (!blob) return;
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      const safeName = (state.trackMeta.name || "spotify-glass").replace(/[^a-z0-9_-]+/gi, "_").slice(0, 42);
+      const safeName = (state.trackMeta.name || "enesify").replace(/[^a-z0-9_-]+/gi, "_").slice(0, 42);
       a.href = url;
-      a.download = `${safeName}_vibe_card.png`;
+      a.download = `enesify_${safeName}_card.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1049,13 +1025,13 @@
       if (ctx.roundRect) ctx.roundRect(bx, by, bw * ratio, 7, 4); else ctx.rect(bx, by, bw * ratio, 7);
       ctx.fill();
 
-      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.fillStyle = "rgba(255,255,255,0.58)";
       ctx.font = "600 14px monospace";
-      ctx.fillText(`${fmt(state.progressMs)} / ${fmt(state.durationMs)}`, bx, by + 30);
+      ctx.fillText(`${fmt(state.progressMs)} / ${fmt(state.durationMs)}`, bx, by + 32);
       ctx.textAlign = "right";
-      ctx.fillStyle = "rgba(255,255,255,0.75)";
-      ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
-      ctx.fillText(state.isAsapLyrics ? "★ Spotify Glass · USA Edition" : "✦ Spotify Glass", bx + bw, by + 30);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      ctx.fillText("✦ Enesify", bx + bw, by + 32);
 
       cv.toBlob(async (blob) => {
         if (!blob) { showToast("Kart oluşturulamadı."); return; }
@@ -1097,7 +1073,7 @@
     }
     $("progHit").addEventListener("pointerenter", () => hovering = true);
     $("progHit").addEventListener("pointerleave", () => { if (!dragging) hovering = false; });
-    $("progHit").addEventListener("pointerdown", e => { dragging = true; hovering = true; resetTilt(); $("progHit").setPointerCapture(e.pointerId); state.progressMs = calcMs(e); });
+    $("progHit").addEventListener("pointerdown", e => { dragging = true; hovering = true; $("progHit").setPointerCapture(e.pointerId); state.progressMs = calcMs(e); });
     $("progHit").addEventListener("pointermove", e => { if (dragging) state.progressMs = calcMs(e); });
     $("progHit").addEventListener("pointerup", () => { if (!dragging) return; dragging = false; hovering = false; if (player) player.seek(state.progressMs); });
 
