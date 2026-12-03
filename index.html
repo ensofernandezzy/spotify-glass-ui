@@ -126,6 +126,32 @@
       border:1px solid rgba(255,255,255,.22); background:var(--accent); color:#09090b;
       padding:3px 9px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;
     }
+    .lore-overlay {
+      position:fixed; inset:0; z-index:95; background:rgba(5,6,11,.74); backdrop-filter:blur(12px);
+      display:flex; align-items:center; justify-content:center; padding:20px;
+    }
+    .lore-modal {
+      width:100%; max-width:680px; max-height:86vh; overflow-y:auto; border-radius:22px;
+      background:linear-gradient(145deg, rgba(16,18,28,.96), rgba(9,10,16,.98));
+      border:1px solid rgba(255,255,255,.16); box-shadow:0 28px 70px rgba(0,0,0,.78);
+      padding:22px 24px; display:flex; flex-direction:column; gap:14px;
+    }
+    .lore-top { display:flex; gap:18px; align-items:center; }
+    .lore-art {
+      width:104px; height:104px; border-radius:14px; object-fit:cover; flex-shrink:0;
+      border:1px solid rgba(255,255,255,.2); box-shadow:0 12px 28px rgba(0,0,0,.55); background:rgba(255,255,255,.06);
+    }
+    .lore-tag {
+      display:inline-block; font-size:10.5px; font-weight:800; text-transform:uppercase; letter-spacing:.07em;
+      padding:3px 9px; border-radius:99px; background:rgba(255,255,255,.1); color:#fde047; margin-bottom:5px;
+    }
+    .lore-h { font-size:21px; font-weight:850; letter-spacing:-.02em; }
+    .lore-sub { font-size:12.5px; color:rgba(255,255,255,.64); margin-top:3px; }
+    .lore-story { font-size:13.5px; line-height:1.65; color:rgba(255,255,255,.86); user-select:text; }
+    .lore-facts { display:grid; grid-template-columns:repeat(auto-fit, minmax(175px, 1fr)); gap:9px; }
+    .lore-fact { padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); }
+    .lore-fk { font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:rgba(255,255,255,.48); font-weight:700; }
+    .lore-fv { font-size:12.5px; font-weight:700; color:#fff; margin-top:3px; }
     .bs-banner {
       position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:25;
       padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; letter-spacing:.06em;
@@ -220,6 +246,27 @@
     .chat-nick.me { color:#86efac; }
     .chat-time { font-size:9.5px; color:rgba(255,255,255,.35); margin-left:5px; }
     .top-btn.has-unread { border-color:#22c55e; color:#86efac; box-shadow:0 0 12px rgba(34,197,94,.38); }
+    .aux-box {
+      padding:9px 10px; border-radius:12px; display:flex; flex-direction:column; gap:7px;
+      background:linear-gradient(140deg, rgba(250,204,21,.13), rgba(168,85,247,.12));
+      border:1px solid rgba(250,204,21,.34);
+    }
+    .aux-hdr { display:flex; justify-content:space-between; align-items:center; font-size:11px; font-weight:800; color:#fde047; letter-spacing:.04em; }
+    .aux-now { font-size:11.5px; color:#fff; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .aux-votes { display:grid; grid-template-columns:repeat(10, 1fr); gap:3px; }
+    .aux-vbtn {
+      border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.07); color:#fff;
+      padding:4px 0; border-radius:6px; font-size:10.5px; font-weight:800; cursor:pointer; transition:all .12s;
+    }
+    .aux-vbtn:hover { background:rgba(250,204,21,.28); border-color:#facc15; }
+    .aux-vbtn.picked { background:#facc15; color:#181002; border-color:#fef08a; }
+    .aux-board { display:flex; flex-direction:column; gap:4px; max-height:84px; overflow-y:auto; }
+    .aux-brow {
+      display:flex; justify-content:space-between; align-items:center; gap:6px;
+      font-size:11px; padding:3px 7px; border-radius:7px; background:rgba(0,0,0,.28);
+    }
+    .aux-brow.top { background:rgba(250,204,21,.2); color:#fef08a; font-weight:750; }
+    .confetti-cv { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:98; }
     /* === ENESIFY ROOM MODULE CSS END === */
 
     .info { flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
@@ -399,6 +446,7 @@
                 <div class="pills">
                   <button id="likeBtn" class="pill">♡ Beğen</button>
                   <button id="lyricsBtn" class="pill">♪ Sözler</button>
+                  <button id="loreBtn" class="pill" title="Çalan albümün arka plan hikayesi ve detayları">📖 Lore</button>
                   <button id="cardBtn" class="pill" title="Şarkıyı + sözü PNG poster olarak kopyala / indir">📸 Kart</button>
                 </div>
               </div>
@@ -481,7 +529,24 @@
       <button id="toastDlBtn" class="toast-dl hidden">⬇ PNG İndir</button>
     </div>
 
+    <div id="loreOverlay" class="lore-overlay hidden">
+      <div class="lore-modal" onclick="event.stopPropagation()">
+        <div class="lore-top">
+          <img id="loreArt" class="lore-art" alt="" />
+          <div style="flex:1;min-width:0;">
+            <span id="loreTag" class="lore-tag">📖 Albüm Lore</span>
+            <div id="loreTitle" class="lore-h"></div>
+            <div id="loreSub" class="lore-sub"></div>
+          </div>
+          <button id="loreCloseBtn" class="top-btn" style="align-self:flex-start;">✕</button>
+        </div>
+        <p id="loreStory" class="lore-story"></p>
+        <div id="loreFacts" class="lore-facts"></div>
+      </div>
+    </div>
+
     <!-- === ENESIFY ROOM MODULE HTML START === -->
+    <canvas id="confettiCv" class="confetti-cv"></canvas>
     <div id="reactLayer" class="react-layer"></div>
     <div id="roomPop" class="room-pop hidden">
       <div class="room-hdr">
@@ -508,6 +573,17 @@
           <button id="roomCopyBtn" class="room-btn" style="padding:3px 8px;font-size:11px;">Kopyala</button>
         </div>
         <div id="roomMembers" class="room-members"></div>
+        <button id="auxStartBtn" class="room-btn hidden" style="width:100%;background:linear-gradient(135deg,rgba(250,204,21,.22),rgba(245,158,11,.14));border-color:rgba(250,204,21,.45);color:#fef08a;">👑 AUX Kapışması Başlat</button>
+        <div id="auxBox" class="aux-box hidden">
+          <div class="aux-hdr">
+            <span>👑 AUX KAPIŞMASI</span>
+            <button id="auxSubmitBtn" class="room-btn" style="padding:3px 7px;font-size:10.5px;">🎤 Şarkımı Yarıştır</button>
+          </div>
+          <div id="auxStageTxt" class="aux-now">Bir şarkı çal ve "Şarkımı Yarıştır"a bas!</div>
+          <div id="auxVoteGrid" class="aux-votes"></div>
+          <div id="auxBoard" class="aux-board"></div>
+          <button id="auxFinishBtn" class="room-btn hidden" style="width:100%;background:#facc15;color:#140d02;border-color:#fde047;padding:5px;font-size:11.5px;font-weight:800;">🏆 Bitir & AUX Kralını İlan Et</button>
+        </div>
         <label id="roomAllowWrap" class="hidden" style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:rgba(255,255,255,.78);cursor:pointer;">
           <input id="roomAllowAll" type="checkbox" />
           Herkes şarkı değiştirebilsin
@@ -1247,7 +1323,8 @@
       } else if (e.key === "f" || e.key === "F") {
         setCinemaMode(!state.cinemaMode);
       } else if (e.key === "Escape") {
-        if ($("roomPop") && !$("roomPop").classList.contains("hidden")) $("roomPop").classList.add("hidden");
+        if ($("loreOverlay") && !$("loreOverlay").classList.contains("hidden")) $("loreOverlay").classList.add("hidden");
+        else if ($("roomPop") && !$("roomPop").classList.contains("hidden")) $("roomPop").classList.add("hidden");
         else if (state.cinemaMode) setCinemaMode(false);
       }
     });
@@ -1507,6 +1584,170 @@
     $("cardBtn").onclick = createVibeCard;
     $("lyricsCardBtn").onclick = createVibeCard;
 
+    // 5. Album Lore Archive & Modal (40+ curated album stories + automatic live Spotify metadata fallback)
+    const ALBUM_LORES = [
+      { m: ["ds2", "dirty sprite 2"], tag: "Trap Klasiği · 2015", prod: "Metro Boomin, Southside, Zaytoven",
+        story: "Future'ın 2014–2015 efsanevi mixtape üçlemesinin (Monster, Beast Mode, 56 Nights) zirvesi olan DS2, modern trap müziğin ses tasarımını baştan yazdı. İkonik mor-turkuaz akışkan kapak görseli aslında Slovenyalı sanatçı Sanja Tošić'in Shutterstock'ta yalnızca 80 dolara sattığı bir su-mürekkep fotoğrafıydı — kimya ders kitaplarında bile çıkınca internette viral oldu.",
+        facts: [["Çıkış Yılı", "2015 · Billboard #1"], ["Kapak Sırrı", "80$ Shutterstock görseli + gizli Future portresi"], ["Kayıt", "Parçaların çoğu stüdyoda tek seferde doğaçlama"]] },
+      { m: ["56 nights"], tag: "Gerçek Hikaye · Dubai 2015", prod: "Southside (808 Mafia), Tarentino",
+        story: "Future'ın DJ'i Esco, Dubai havaalanında çantasında unutulan 15 gram ot yüzünden tam 56 gece Dubai hapishanesinde tutuldu. Tüm yayınlanmamış Future şarkılarının bulunduğu hard disk el konulunca ikili ABD'ye dönüp 1 haftadan kısa sürede sıfırdan bu başyapıtı kaydetti — 'March Madness' bu öfkenin ve kurtuluşun marşı oldu.",
+        facts: [["56 Rakamı", "DJ Esco'nun Dubai'de yattığı 56 gece"], ["Üretim", "Neredeyse tüm beatler Southside imzalı"], ["İkonik Parça", "March Madness"]] },
+      { m: ["monster"], tag: "Karanlık Dönüm Noktası · 2014", prod: "Metro Boomin, Southside, TM88",
+        story: "Ciara ile ayrılığının ardından Future'ın tüm acısını ve karanlığını akıttığı mixtape. 6 dakikalık kapanış şaheseri 'Codeine Crazy' ve 3:38'deki efsane beat switch'iyle 'Throw Away', 2010'lar hip-hop tarihinin en duygusal ve ham trap kayıtları arasında gösterilir.",
+        facts: [["Çıkış", "Cadılar Bayramı öncesi · 2014"], ["Efsane An", "Throw Away 3:38 Beat Switch"], ["Kapanış", "Codeine Crazy (6 dk başyapıt)"]] },
+      { m: ["evol"], tag: "Alevli Güller · 2016", prod: "Metro Boomin, Southside, Ben Billions",
+        story: "Adı tersten 'LOVE' okunan EVOL, DJ Khaled'in We The Best Radio programında sürpriz prömiyerle yayınlandı. Alevler içindeki kızıl güllerle süslü kapağı ve The Weeknd düeti 'Low Life' ile Future'ın 7 ayda 3 Billboard #1 albüm rekorunu perçinledi.",
+        facts: [["Gizli İsim", "EVOL ↔ LOVE"], ["Hit Düet", "Low Life (feat. The Weeknd)"], ["Rekor", "7 ayda 3 Billboard #1 albüm"]] },
+      { m: ["hndrxx"], tag: "R&B & Kalp Kırıklığı · 2017", prod: "Metro Boomin, High Klassified, Detail",
+        story: "Kendi adını taşıyan sert trap albümü 'FUTURE'dan yalnızca 1 hafta sonra çıkararak Billboard 200'de kendi albümünü 1 numaradan indiren ilk sanatçı oldu! Adını Jimi Hendrix'ten alan HNDRXX, 'Solo' ve 'Sorry' gibi parçalarla Future'ın en savunmasız ve melodik yüzünü gösterir.",
+        facts: [["Tarihi Rekor", "Arka arkaya 2 haftada 2 farklı #1 albüm"], ["İlham", "Jimi Hendrix"], ["3AM Klasiği", "Solo & My Collection"]] },
+      { m: ["future"], tag: "Mask Off Dönemi · 2017", prod: "Metro Boomin, Southside, Zaytoven",
+        story: "Tamamen solo (sıfır konuk sanatçı!) olarak çıkan albüm, 1976 tarihli Tommy Butler 'Prison Song' sample'ından doğan flüt efsanesi 'Mask Off' ile tüm dünyayı salladı.",
+        facts: [["Konuk Sanatçı", "Sıfır — %100 solo albüm"], ["Flüt Sample", "Tommy Butler — Prison Song (1976)"], ["Görsel", "Yüksek kontrast siyah-beyaz portre"]] },
+      { m: ["wizrd"], tag: "Simya & Gelecek · 2019", prod: "ATL Jacob, Tay Keith, Southside",
+        story: "Future'ın Apple Music belgeseliyle aynı dönemde çıkan 7. stüdyo albümü. 'Never Stop' ve 'Jumpin on a Jet' ile Atlanta trap sesini fütüristik synth katmanlarıyla birleştirerek ATL Jacob döneminin kapısını açtı.",
+        facts: [["Belgesel", "The WIZRD belgeseliyle eş zamanlı"], ["Yeni Nesil", "ATL Jacob'ın çıkış yaptığı albüm"], ["Parça Sayısı", "20 parça"]] },
+      { m: ["high off life"], tag: "Lüks & Zirve · 2020", prod: "ATL Jacob, Southside, Wheezy, OZ",
+        story: "Pandemi döneminin ortasında çıkan ve Drake düeti 'Life Is Good' ile elmas sertifikaya yürüyen albüm. Klip konseptinde Future ve Drake'in çöpçüden fast-food çalışanına kadar her işte çalıştığı sahneler 2 milyardan fazla izlendi.",
+        facts: [["Dev Hit", "Life Is Good (feat. Drake)"], ["Yürütücü", "DJ Esco"], ["Başarı", "Billboard 200 #1 · Platin"]] },
+      { m: ["i never liked you"], tag: "Sıvı Krom · 2022", prod: "ATL Jacob, Wheezy, FnZ, Southside",
+        story: "Future'ın kariyerinin en büyük ilk hafta satışlarından birini yapan albümü. Drake & Tems destekli 'WAIT FOR U' Billboard Hot 100'e direkt 1 numaradan girerek Grammy kazandı; açılış parçası '712PM' ise modern konser girişlerinin favorisi oldu.",
+        facts: [["Grammy", "WAIT FOR U — En İyi Melodik Rap"], ["Açılış", "712PM — efsane intro"], ["Çıkış", "2022 · #1 Albüm"]] },
+      { m: ["mixtape pluto"], tag: "Köklerine Dönüş · 2024", prod: "Southside, Wheezy, ATL Jacob",
+        story: "Tamamen konuk sanatçısız, ham sokak enerjisine ve 2014–2015 mixtape dönemine saygı duruşu niteliğindeki 2024 projesi. 'Teflon Don', 'Plutoski' ve 'Surfing A Tsunami' ile Future 11. kez Billboard 200 zirvesine oturdu.",
+        facts: [["Konuk", "Sıfır konuk — saf Future"], ["Zirve", "11. Billboard #1 projesi"], ["Öne Çıkan", "Surfing A Tsunami & South Of France"]] },
+      { m: ["purple reign"], tag: "Kraliyet Yağmuru · 2016", prod: "Metro Boomin, DJ Esco, Zaytoven",
+        story: "Prince'in 'Purple Rain'ine saygı duruşu olan ve Metro Boomin ile DJ Esco'nun yönettiği karanlık mixtape. 'Perkys Calling' ve kapanış parçası 'Purple Reign' hayranların en derin gece şarkıları arasında yer alır.",
+        facts: [["İsim İlhamı", "Prince — Purple Rain"], ["Öne Çıkan", "Perkys Calling & News or Something"], ["Yıl", "Ocak 2016"]] },
+      { m: ["beast mode", "beastmode"], tag: "Zaytoven Piyanosu", prod: "Zaytoven",
+        story: "Tamamı efsane Atlanta prodüktörü Zaytoven'ın kilise orgu ve hızlı piyano melodileri üzerine kurulan efsanevi seri. Future'ın en organik ve enerjik trap kayıtlarından oluşur.",
+        facts: [["Tek Prodüktör", "%100 Zaytoven"], ["İmza Ses", "Kilise orgu & canlı piyano"], ["İkonik", "Peacoat / Wifi Lit"]] },
+      { m: ["save me"], tag: "Lo-Fi Kalp Kırıklığı · 2019 EP", prod: "FXXXXY, Detail, Seth Firkins",
+        story: "Future'ın en deneysel, karanlık ve melankolik 7 parçalık EP'si. Uzun yıllar birlikte çalıştığı ses mühendisi Seth Firkins'in kaybının ardından derin bir yas ve iç hesaplaşma atmosferiyle kaydedildi.",
+        facts: [["Format", "7 parçalık karanlık EP"], ["Parçalar", "XanaX Damage & Love Thy Enemies"], ["Atmosfer", "Lo-fi VHS & minimal prodüksiyon"]] },
+      { m: ["pluto"], tag: "Uzaya İlk Adım · 2012", prod: "Sonny Digital, Mike WiLL Made-It, Nard & B",
+        story: "Future'ın ilk stüdyo albümü — o dönem kimsenin cesaret edemediği uzaylı Auto-Tune vokalleriyle hip-hop'un sonraki 15 yılının ses haritasını çizdi. 'Turn On The Lights' ve 'Tony Montana' ile ana akıma patlama yaptı.",
+        facts: [["İlk Albüm", "2012 · Epic / Freebandz"], ["Çıkış Hiti", "Turn On The Lights"], ["Vizyon", "Modern melodik trap'in doğum belgesi"]] },
+      { m: ["honest"], tag: "Altın Dönem · 2014", prod: "Mike WiLL Made-It, Pharrell, Metro Boomin",
+        story: "Pharrell, Kanye West, Drake ve André 3000 gibi dev isimleri buluşturan ikinci stüdyo albümü. 'Move That Dope' ve 'I Won' ile sinematik bir pop-rap yaklaşımı denedi; hemen ardından gelen 'Monster' döneminin zıt kutbu oldu.",
+        facts: [["Prodüktör", "Mike WiLL Made-It & Pharrell"], ["Konuklar", "Kanye West, André 3000, Pusha T"], ["Yıl", "2014"]] },
+      { m: ["long.live", "long live"], tag: "Harlem × Yüksek Moda · 2013", prod: "Clams Casino, Hit-Boy, Skrillex, 40",
+        story: "A$AP Rocky'nin ilk stüdyo albümü Harlem sokak kültürünü Paris moda haftası ve Houston chop-and-screw estetiğiyle birleştirdi. Siyah-beyaz Amerikan bayrağına sarılı kapak karesi 2010'ların en ikonik hip-hop fotoğraflarından biri oldu.",
+        facts: [["Başarı", "Billboard 200 #1 giriş"], ["Moda İkonu", "Fashion Killa klibinde Rihanna"], ["Efsane Posse Cut", "1Train (7 dev MC tek parçada)"]] },
+      { m: ["live.love", "live love"], tag: "Cloud Rap Doğuşu · 2011", prod: "Clams Casino, SpaceGhostPurrp",
+        story: "Rocky'yi bir gecede efsane yapan 2011 mixtape'i. Clams Casino'nun sisli, rüya gibi 'cloud rap' beatleri ve 'Peso' + 'Purple Swag' ile New York rap'ine bambaşka bir estetik getirdi.",
+        facts: [["İlk Patlama", "Peso & Purple Swag"], ["Alt Tür", "Cloud Rap'in başyapıtı"], ["Streaming", "10. yılında Spotify'a eklendi"]] },
+      { m: ["at.long.last", "at long last"], tag: "Psikedelik A.L.L.A. · 2015", prod: "Danger Mouse, Juicy J, Kanye West",
+        story: "Rocky'nin psikedelik rock ve Londra/Tokyo gece estetiğine daldığı ikinci albümü. 'L$D' klibi Grammy'ye aday oldu, 'Jukebox Joints'te ise Kanye West hem beat hem verse ile sahneye çıktı.",
+        facts: [["Yürütücü", "Danger Mouse & A$AP Yams anısına"], ["Grammy Adayı", "L$D klibi"], ["Kanye Düeti", "Jukebox Joints"]] },
+      { m: ["testing"], tag: "Deneysel Laboratuvar · 2018", prod: "Hector Delgado, Frank Ocean, Skepta",
+        story: "Sarı-siyah crash-test hedef sembolüyle tüm görsel dünyasını sıfırdan kuran deneysel albüm. Skepta ile Londra'da kaydedilen 'Praise The Lord (Da Shine)' dünya çapında marş oldu.",
+        facts: [["Sembol", "Sarı-siyah Crash Test hedefi"], ["Küresel Hit", "Praise The Lord (feat. Skepta)"], ["Konuk", "Frank Ocean — Purity"]] },
+      { m: ["don't be dumb", "dont be dumb"], tag: "Noir Dönüş · Yeni Dönem", prod: "Pharrell, Alchemist, Metro Boomin",
+        story: "A$AP Rocky'nin uzun bekleyişin ardından Alman dışavurumcu sinema ve karanlık noir estetiğiyle şekillendirdiği yeni dönemi. 'Ruby Rosary' ve 'HIGHJACK' ile karanlık, olgun bir atmosfer kuruyor.",
+        facts: [["Estetik", "Noir sinema & koyu kehribar"], ["Öne Çıkan", "Ruby Rosary (feat. J. Cole)"], ["Yönetim", "AWGE yaratıcı ekibi"]] },
+      { m: ["whole lotta red"], tag: "Noel Günü · Rage Devrimi · 2020", prod: "F1lthy, Art Dealer, Pi'erre Bourne, Ye",
+        story: "25 Aralık 2020 Noel sabahı yayınlanan albüm ilk gün aşırı agresif punk/vampir tınıları yüzünden ikiye bölünse de birkaç ay içinde tüm yeni nesil 'rage rap' alt türünü doğurdu. Yürütücü yapımcılığını Kanye West üstlendi; kapağı 1977 Slash punk dergisinden esinlendi.",
+        facts: [["Yürütücü", "Kanye West (Ye)"], ["Kapak İlhamı", "1977 Slash Punk Dergisi"], ["Konser Klasiği", "Stop Breathing & Sky"]] },
+      { m: ["die lit"], tag: "Moshpit Klasiği · 2018", prod: "Pi'erre Bourne",
+        story: "Siyah-beyaz ikonik moshpit kapak fotoğrafı tek seferde gerçek bir punk atmosferinde çekildi. Pi'erre Bourne'un hipnotik beatleriyle 'Long Time' ve 'R.I.P.' modern hip-hop klasikleri arasına girdi.",
+        facts: [["Ana Prodüktör", "Pi'erre Bourne"], ["Kapak", "Nick Walker ikonik moshpit karesi"], ["Açılış", "Long Time (Intro)"]] },
+      { m: ["ants from up there"], tag: "Modern Post-Rock Başyapıtı · 2022", prod: "Sergio Maschetzko",
+        story: "Albümün yayınlanmasına sadece 4 gün kala solist Isaac Wood gruptan ayrıldığını açıkladı; bu yüzden 12 dakikalık dev kapanış parçası 'Basketball Shoes' dahil albüm bu kadroyla bir daha hiç canlı çalınmadı. Poşet içindeki Concorde uçağı uçuş ve ayrılık metaforudur.",
+        facts: [["Kapanış", "Basketball Shoes (12 dk 37 sn)"], ["Kapak", "Şeffaf poşette Concorde maketi"], ["Kayıt", "Doğal oda akustiği, minimal efekt"]] },
+      { m: ["dark twisted fantasy"], tag: "Hip-Hop'ın Mona Lisa'sı · 2010", prod: "Kanye West, Mike Dean, No I.D.",
+        story: "Kanye West'in 2009 olayları sonrası Hawaii'de kurduğu efsanevi stüdyo kampında günde 20 saat çalışarak yarattığı maksimalist başyapıt. 'Runaway', 'POWER' ve 'Devil In A New Dress' ile tüm zamanların en yüksek puanlı albümlerinden biri oldu.",
+        facts: [["Kayıt Yeri", "Honolulu, Hawaii stüdyo kampı"], ["İkonik", "Runaway (9 dk)"], ["Puan", "Pitchfork 10/10 · Rolling Stone #17"]] },
+      { m: ["graduation"], tag: "Stadyum Neon · 2007", prod: "Kanye West, Daft Punk, DJ Toomp",
+        story: "Japon sanatçı Takashi Murakami'nin ikonik Dropout Bear kapağı ve Daft Punk sample'lı 'Stronger' ile hip-hop'u elektronik stadyum müziğiyle birleştiren dönem değiştirici albüm.",
+        facts: [["Kapak Sanatçısı", "Takashi Murakami"], ["Daft Punk", "Stronger sample'ı"], ["Çıkış", "Eylül 2007"]] },
+      { m: ["yeezus"], tag: "Endüstriyel Devrim · 2013", prod: "Kanye West, Rick Rubin, Daft Punk",
+        story: "Kapaksız, sadece kırmızı bantlı şeffaf CD kutusuyla çıkan aşırı minimalist ve agresif endüstriyel başyapıt. Rick Rubin son 15 günde tüm albümü budayıp jilet gibi keskin hale getirdi; 'New Slaves' outro'su ise efsanedir.",
+        facts: [["Kapak", "Sıfır kapak — şeffaf CD + kırmızı bant"], ["Son Dokunuş", "Rick Rubin (son 2 haftada düzenledi)"], ["Efsane An", "New Slaves 2:52 Outro"]] },
+      { m: ["astroworld"], tag: "Houston Karnavalı · 2018", prod: "Travis Scott, Mike Dean, Tay Keith, Cubeatz",
+        story: "Travis Scott'ın çocukluğunda Houston'da kapanan efsanevi Six Flags AstroWorld lunaparkını müzikle dirilttiği psikedelik başyapıt. 3 beat'li 'SICKO MODE' ve 'STARGAZING' ile 2018'e damga vurdu.",
+        facts: [["İlham", "Kapanan Houston AstroWorld lunaparkı"], ["Kapak", "David LaChapelle ikonik altın kafa"], ["Beat Switch", "SICKO MODE (3 farklı beat)"]] },
+      { m: ["rodeo"], tag: "Karanlık Trap Klasiği · 2015", prod: "Mike Dean, Metro Boomin, WondaGurl",
+        story: "Kapağındaki aksiyon figürüyle tanınan, karanlık psikedelik trap'in temel taşı. 2:42'deki göksel beat switch'iyle '90210' ve 'Oh My Dis Side' tüm zamanların en iyi trap şarkıları arasında gösterilir.",
+        facts: [["Kapak", "Özel üretim Travis aksiyon figürü"], ["Şaheser", "90210 (2:42 Beat Switch)"], ["Yıl", "2015"]] },
+      { m: ["utopia"], tag: "Sinematik Çöl · 2023", prod: "Travis Scott, Mike Dean, Guy-Manuel",
+        story: "5 yıllık bekleyişin ardından Mısır piramitlerinden ilham alan, Yeezus etkileri taşıyan devasa ses tasarımlı albüm. 'FE!N' ile dünya çapında konser rekorları kırdı.",
+        facts: [["Bekleyiş", "Astroworld'den 5 yıl sonra"], ["Konser Hiti", "FE!N (Playboi Carti)"], ["Prodüksiyon", "Travis + Mike Dean + Daft Punk üyesi"]] },
+      { m: ["blonde"], tag: "Gece 3 Başyapıtı · 2016", prod: "Frank Ocean, Malay, Rostam, James Blake",
+        story: "Frank Ocean'ın plak şirketinden bağımsız çıkabilmek için bir gün önce 'Endless'ı yayınlayıp ertesi gün kendi bağımsız albümü Blonde'u patlatması müzik tarihinin en zeki hamlesi sayılır. 'Nights'ın 3:30'daki beat switch'i albümü tam ortasından ikiye böler!",
+        facts: [["Matematiksel Sır", "Nights 3:30 — tüm albümün tam orta saniyesi!"], ["Bağımsız", "Def Jam'den ayrılıp kendi çıkardı"], ["Yıl", "Ağustos 2016"]] },
+      { m: ["to pimp a butterfly"], tag: "Caz & Funk Başyapıtı · 2015", prod: "Thundercat, Flying Lotus, Pharrell, Sounwave",
+        story: "Kendrick Lamar'ın Güney Afrika gezisinin ardından caz, funk ve spoken-word şiiri birleştirdiği Pulitzer öncesi dev eseri. Her parçanın sonunda Tupac'a okunan şiir bir satır daha uzayarak finalde tamamlanır.",
+        facts: [["Final Sürprizi", "Mortal Man'de Tupac ile arşiv röportajı"], ["Müzisyenler", "Thundercat, Kamasi Washington, Terrace Martin"], ["Enesify Sırrı", "Süre barına dikkat et 💩"]] },
+      { m: ["good kid, m.a.a.d city"], tag: "Compton Kısa Filmi · 2012", prod: "Dr. Dre, Pharrell, Hit-Boy, Sounwave",
+        story: "Alt başlığı 'A Short Film by Kendrick Lamar' olan albüm, genç Kendrick'in annesinin minibüsüyle Compton'da geçirdiği tek bir günü film gibi kronolojik anlatır.",
+        facts: [["Kapak", "Kendrick'in gerçek aile minibüsü"], ["Beat Switch", "m.A.A.d city (2:42)"], ["Başarı", "Billboard 200'de 10+ yıl aralıksız kaldı"]] },
+      { m: ["so much fun", "barter 6", "jeffery"], tag: "YSL Slime Evreni", prod: "London on da Track, Wheezy, Pi'erre Bourne",
+        story: "Young Thug'ın sesi bir enstrüman gibi kullanarak tüm modern rap vokal tarzını değiştirdiği efsanevi YSL dönemi. JEFFERY kapağındaki ikonik kıyafetiyle moda sınırlarını, So Much Fun ile ise satış rekorlarını kırdı.",
+        facts: [["İmza", "SLATT · YSL (Young Stoner Life)"], ["Etki", "Yeni nesil rap vokallerinin babası"], ["Enesify", "Sallanan Slatt zinciri & yılan dili barı"]] },
+      { m: ["tha carter"], tag: "Mixtape & Lirik Efsanesi", prod: "Kanye West, Just Blaze, Bangladesh",
+        story: "Lil Wayne'in çakmak yakma sesiyle özdeşleşen efsanevi Tha Carter serisi. Tha Carter III ilk haftasında 1 milyondan fazla satarak hip-hop tarihine geçti.",
+        facts: [["İmza Ses", "Şarkı başındaki çakmak kıvılcımı"], ["Satış", "Tha Carter III ilk hafta 1M+"], ["Lakap", "Tunechi · Martian"]] }
+    ];
+
+    function findCuratedLore(albumName, trackName) {
+      const al = (albumName || "").toLowerCase();
+      const tr = (trackName || "").toLowerCase();
+      for (const item of ALBUM_LORES) {
+        if (item.m.some(k => al.includes(k) || tr.includes(k))) return item;
+      }
+      return null;
+    }
+
+    async function openLoreModal() {
+      if (!state.trackId) { showToast("Önce bir şarkı çal!"); return; }
+      const album = state.trackMeta.album || state.trackMeta.name;
+      const artist = state.trackMeta.artists || "";
+      $("loreArt").src = $("coverImg").src || "";
+      $("loreTitle").textContent = album;
+      $("loreSub").textContent = `${artist} · ${state.trackMeta.name}`;
+
+      const curated = findCuratedLore(album, state.trackMeta.name);
+      if (curated) {
+        $("loreTag").textContent = `📖 ${curated.tag}`;
+        $("loreStory").textContent = curated.story;
+        $("loreFacts").innerHTML = [
+          ["Prodüksiyon", curated.prod],
+          ...curated.facts
+        ].map(([k, v]) => `<div class="lore-fact"><div class="lore-fk"></div><div class="lore-fv"></div></div>`).join("");
+        const cards = $("loreFacts").querySelectorAll(".lore-fact");
+        [["Prodüksiyon", curated.prod], ...curated.facts].forEach(([k, v], i) => {
+          if (!cards[i]) return;
+          cards[i].querySelector(".lore-fk").textContent = k;
+          cards[i].querySelector(".lore-fv").textContent = v;
+        });
+      } else {
+        $("loreTag").textContent = "📖 Albüm Bilgisi";
+        $("loreStory").textContent = `${artist} imzalı "${album}" albümünden "${state.trackMeta.name}" parçasını dinliyorsun. Spotify'dan canlı teknik detaylar yükleniyor...`;
+        $("loreFacts").innerHTML = "";
+        $("loreOverlay").classList.remove("hidden");
+        const r = await spApi(`tracks/${encodeURIComponent(state.trackId)}`);
+        const t = r.ok ? r.data : null;
+        const rel = t?.album?.release_date || "Bilinmiyor";
+        const tot = t?.album?.total_tracks ? `${t.album.total_tracks} parça` : "—";
+        const pop = typeof t?.popularity === "number" ? `${t.popularity}/100` : "—";
+        const genres = state.genres?.length ? state.genres.slice(0, 3).join(", ") : "Spotify Kataloğu";
+        $("loreStory").textContent = `"${album}", ${rel.slice(0, 4) || ""} yılında ${artist} tarafından yayınlandı. Enesify bu şarkı için renk paletini ve çerçeve efektini kapak görseline ve türe göre otomatik oluşturdu.`;
+        const dynFacts = [["Yayın Tarihi", rel], ["Albüm Boyutu", tot], ["Tür / Atmosfer", genres], ["Popülerlik", pop]];
+        $("loreFacts").innerHTML = dynFacts.map(() => `<div class="lore-fact"><div class="lore-fk"></div><div class="lore-fv"></div></div>`).join("");
+        const cards = $("loreFacts").querySelectorAll(".lore-fact");
+        dynFacts.forEach(([k, v], i) => {
+          cards[i].querySelector(".lore-fk").textContent = k;
+          cards[i].querySelector(".lore-fv").textContent = v;
+        });
+        return;
+      }
+      $("loreOverlay").classList.remove("hidden");
+    }
+    $("loreBtn").onclick = openLoreModal;
+    $("loreCloseBtn").onclick = () => $("loreOverlay").classList.add("hidden");
+    $("loreOverlay").onclick = () => $("loreOverlay").classList.add("hidden");
+
     $("artistTxt").onclick = () => {
       if (state.trackMeta.primaryArtist) openArtistView(state.trackMeta.primaryArtist, state.trackMeta.primaryArtistId);
     };
@@ -1693,8 +1934,101 @@
         lastSentKey: "",
         unread: 0,
         lastChatAt: 0,
+        aux: { active: false, currentId: null, entries: [] },
       };
       if (room.nick) $("roomNickIn").value = room.nick;
+
+      // Full-screen golden confetti burst for AUX King celebration
+      const confettiParts = [];
+      let confettiRunning = false;
+      function launchConfetti() {
+        for (let i = 0; i < 120; i++) {
+          confettiParts.push({
+            x: window.innerWidth * (0.15 + Math.random() * 0.7),
+            y: window.innerHeight * 0.42,
+            vx: (Math.random() - 0.5) * 520,
+            vy: -(240 + Math.random() * 400),
+            c: ["#facc15", "#f97316", "#22c55e", "#ec4899", "#38bdf8", "#ffffff"][i % 6],
+            s: 5 + Math.random() * 5,
+            life: 1
+          });
+        }
+        if (confettiRunning) return;
+        confettiRunning = true;
+        let prev = performance.now();
+        const step = (now) => {
+          const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
+          const cv = $("confettiCv");
+          if (cv.width !== window.innerWidth || cv.height !== window.innerHeight) {
+            cv.width = window.innerWidth; cv.height = window.innerHeight;
+          }
+          const ctx = cv.getContext("2d");
+          ctx.clearRect(0, 0, cv.width, cv.height);
+          for (let i = confettiParts.length - 1; i >= 0; i--) {
+            const p = confettiParts[i];
+            p.vy += 680 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt * 0.36;
+            if (p.life <= 0) { confettiParts.splice(i, 1); continue; }
+            ctx.globalAlpha = Math.min(1, p.life);
+            ctx.fillStyle = p.c;
+            ctx.fillRect(p.x, p.y, p.s, p.s * 0.65);
+          }
+          ctx.globalAlpha = 1;
+          if (confettiParts.length) requestAnimationFrame(step);
+          else { confettiRunning = false; ctx.clearRect(0, 0, cv.width, cv.height); }
+        };
+        requestAnimationFrame(step);
+      }
+
+      function auxAvg(entry) {
+        const vals = Object.values(entry.votes || {});
+        return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      }
+
+      function renderAuxUI() {
+        const active = Boolean(room.code && room.client);
+        const on = active && room.aux.active;
+        $("auxStartBtn").classList.toggle("hidden", !(active && room.isHost && !on));
+        $("auxBox").classList.toggle("hidden", !on);
+        $("auxFinishBtn").classList.toggle("hidden", !(on && room.isHost && room.aux.entries.length > 0));
+        if (!on) return;
+
+        const cur = room.aux.entries.find(e => e.id === room.aux.currentId) || room.aux.entries[room.aux.entries.length - 1];
+        $("auxStageTxt").textContent = cur ? `🎤 ${cur.dj}: ${cur.trackName}` : "Bir şarkı çal ve 'Şarkımı Yarıştır'a bas!";
+
+        const vg = $("auxVoteGrid");
+        vg.innerHTML = "";
+        const myScore = cur && cur.votes ? cur.votes[room.id] : null;
+        for (let n = 1; n <= 10; n++) {
+          const b = document.createElement("button");
+          b.className = "aux-vbtn" + (myScore === n ? " picked" : "");
+          b.textContent = String(n);
+          b.disabled = !cur;
+          b.onclick = () => {
+            if (!cur) return;
+            cur.votes = cur.votes || {};
+            cur.votes[room.id] = n;
+            renderAuxUI();
+            publishMsg({ type: "aux_vote", entryId: cur.id, score: n });
+          };
+          vg.appendChild(b);
+        }
+
+        const bd = $("auxBoard");
+        bd.innerHTML = "";
+        const sorted = [...room.aux.entries].sort((a, b) => auxAvg(b) - auxAvg(a));
+        sorted.forEach((e, i) => {
+          const r = document.createElement("div");
+          r.className = "aux-brow" + (i === 0 ? " top" : "");
+          const left = document.createElement("span");
+          left.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+          left.textContent = `${i === 0 ? "👑" : "#" + (i + 1)} ${e.dj} — ${e.trackName}`;
+          const right = document.createElement("span");
+          const vc = Object.keys(e.votes || {}).length;
+          right.textContent = vc ? `${auxAvg(e).toFixed(1)} (${vc})` : "—";
+          r.appendChild(left); r.appendChild(right);
+          bd.appendChild(r);
+        });
+      }
 
       function appendChat(nick, text, isSys, isMe) {
         const box = $("roomChat");
@@ -1786,6 +2120,7 @@
           c.textContent = (m.isHost ? "👑 " : "") + m.nick;
           box.appendChild(c);
         }
+        renderAuxUI();
       }
 
       function publishMsg(obj) {
@@ -1856,6 +2191,7 @@
         const oldNick = room.nick;
         room.client = null; room.code = null; room.topic = null;
         room.isHost = false; room.allowAll = false; room.unread = 0; room.members.clear();
+        room.aux = { active: false, currentId: null, entries: [] };
         if ($("roomChat")) $("roomChat").innerHTML = '<div class="chat-msg sys">Sohbet hazır — mesajlar kaydedilmez, sadece odadakiler görür.</div>';
         $("roomStatusTxt").textContent = "Arkadaşlarla aynı saniyede aynı şarkıyı dinle.";
         renderRoomUI();
@@ -1959,7 +2295,7 @@
               const isNew = !room.members.has(msg.from);
               room.members.set(msg.from, { nick: msg.nick || "Arkadaş", isHost: Boolean(msg.isHost), seen: Date.now() });
               renderRoomUI();
-              publishMsg({ type: "presence", isHost: room.isHost, allowAll: room.allowAll });
+              publishMsg({ type: "presence", isHost: room.isHost, allowAll: room.allowAll, aux: room.isHost && room.aux.active ? room.aux : undefined });
               if (isNew) appendChat("", `👥 ${msg.nick || "Bir arkadaşın"} odaya katıldı.`, true, false);
               if (room.isHost) {
                 showToast(`👥 ${msg.nick || "Bir arkadaşın"} odaya katıldı!`);
@@ -1968,7 +2304,38 @@
             } else if (msg.type === "presence" || msg.type === "ping") {
               room.members.set(msg.from, { nick: msg.nick || "Arkadaş", isHost: Boolean(msg.isHost), seen: Date.now() });
               if (typeof msg.allowAll === "boolean" && msg.isHost) room.allowAll = msg.allowAll;
+              if (msg.aux && msg.aux.active && !room.aux.active) room.aux = msg.aux;
               renderRoomUI();
+            } else if (msg.type === "aux_start") {
+              room.aux = { active: true, currentId: null, entries: [] };
+              appendChat("", "👑 AUX Kapışması başladı! Şarkını çal ve 'Şarkımı Yarıştır'a bas!", true, false);
+              showToast("👑 AUX Kapışması başladı!");
+              renderRoomUI();
+            } else if (msg.type === "aux_entry" && msg.entry) {
+              room.aux.active = true;
+              const ex = room.aux.entries.find(e => e.id === msg.entry.id);
+              if (!ex) room.aux.entries.push(msg.entry);
+              room.aux.currentId = msg.entry.id;
+              appendChat("", `🎤 ${msg.entry.dj} sahnede: ${msg.entry.trackName}`, true, false);
+              showToast(`🎤 AUX Sahnede: ${msg.entry.dj} — ${msg.entry.trackName}`);
+              renderRoomUI();
+              if (msg.entry.trackUri) applyRemoteSync({ trackUri: msg.entry.trackUri, positionMs: 0, isPlaying: true, ts: Date.now() });
+            } else if (msg.type === "aux_vote" && msg.entryId) {
+              const target = room.aux.entries.find(e => e.id === msg.entryId);
+              if (target) {
+                target.votes = target.votes || {};
+                const sc = Math.max(1, Math.min(10, Number(msg.score) || 5));
+                target.votes[msg.from] = sc;
+                renderAuxUI();
+              }
+            } else if (msg.type === "aux_finish") {
+              room.aux = { active: false, currentId: null, entries: [] };
+              renderRoomUI();
+              launchConfetti();
+              const w = msg.winner;
+              const txt = w ? `👑 GECENİN AUX KRALI: ${w.dj} — "${w.trackName}" (${w.score}/10)!` : "👑 AUX Kapışması tamamlandı!";
+              appendChat("", txt, true, false);
+              showToast(txt);
             } else if (msg.type === "leave") {
               const existed = room.members.delete(msg.from);
               renderRoomUI();
@@ -2018,6 +2385,41 @@
       $("roomChatIn").addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); sendChat(); }
       });
+      $("auxStartBtn").onclick = () => {
+        if (!room.isHost || !room.client?.connected) return;
+        room.aux = { active: true, currentId: null, entries: [] };
+        appendChat("", "👑 AUX Kapışması başladı! Şarkını çal ve 'Şarkımı Yarıştır'a bas!", true, false);
+        publishMsg({ type: "aux_start" });
+        renderRoomUI();
+      };
+      $("auxSubmitBtn").onclick = () => {
+        if (!room.aux.active || !state.trackUri) { showToast("Önce yarışmaya sokacağın şarkıyı çal!"); return; }
+        const entry = {
+          id: "e_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5),
+          dj: room.nick || "Sen",
+          djId: room.id,
+          trackName: state.trackMeta.name || "Şarkı",
+          trackUri: state.trackUri,
+          votes: {}
+        };
+        room.aux.entries.push(entry);
+        room.aux.currentId = entry.id;
+        appendChat("", `🎤 ${entry.dj} sahnede: ${entry.trackName}`, true, false);
+        publishMsg({ type: "aux_entry", entry });
+        renderRoomUI();
+      };
+      $("auxFinishBtn").onclick = () => {
+        if (!room.isHost || !room.aux.entries.length) return;
+        const best = [...room.aux.entries].sort((a, b) => auxAvg(b) - auxAvg(a))[0];
+        const winner = { dj: best.dj, trackName: best.trackName, score: auxAvg(best).toFixed(1) };
+        room.aux = { active: false, currentId: null, entries: [] };
+        renderRoomUI();
+        launchConfetti();
+        const txt = `👑 GECENİN AUX KRALI: ${winner.dj} — "${winner.trackName}" (${winner.score}/10)!`;
+        appendChat("", txt, true, false);
+        showToast(txt);
+        publishMsg({ type: "aux_finish", winner });
+      };
       $("roomCreateBtn").onclick = () => {
         const rand = Math.floor(1000 + Math.random() * 9000);
         connectRoom(`ENES-${rand}`, true);
