@@ -321,6 +321,75 @@
       content:"★ "; color:#fef08a; text-shadow:0 0 10px rgba(255,255,255,.95);
     }
 
+    /* Ye — ALL THE LOVE exclusive 7-layer Kintsugi Gold & Fairuz Ascension styling */
+    @keyframes atlGoldFlow { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+    @keyframes atlLineSweep { 0%{background-position:0% 0%} 100%{background-position:200% 0%} }
+    .card-inner-cv { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; }
+    .cover-halo-cv { position:absolute; inset:-26px; width:calc(100% + 52px); height:calc(100% + 52px); pointer-events:none; z-index:4; }
+    .fx-wrap.atl-mode { transition:transform 1.1s cubic-bezier(.22,1,.36,1), max-width .35s ease; }
+    .fx-wrap.atl-ascending { transform:translateY(-7px) scale(1.012); }
+    .atl-mode .player-card {
+      border-color:rgba(253,230,138,.28);
+      box-shadow:0 26px 68px rgba(0,0,0,.68), inset 0 1px 0 rgba(254,243,199,.24), inset 0 0 42px rgba(217,119,6,.08);
+      transition:box-shadow .9s ease, border-color .9s ease, padding .3s ease;
+    }
+    .atl-ascending .player-card {
+      border-color:rgba(254,249,195,.65);
+      box-shadow:0 32px 90px rgba(251,191,36,.26), 0 0 48px rgba(254,240,138,.22), inset 0 1px 0 rgba(255,255,255,.52), inset 0 0 64px rgba(251,191,36,.18);
+    }
+    .atl-mode .upper, .atl-mode .lyrics-shell, .atl-mode .prog-row, .atl-mode .time-row, .atl-mode .ctrls { position:relative; z-index:5; }
+    .atl-mode .cover-img { border:1.5px solid rgba(253,230,138,.45); box-shadow:0 16px 38px rgba(0,0,0,.68), 0 0 22px rgba(251,191,36,.2); }
+    .atl-ascending .cover-img { border-color:rgba(255,255,255,.82); box-shadow:0 0 36px rgba(254,240,138,.52); }
+    .atl-mode .title {
+      letter-spacing:.03em;
+      background:linear-gradient(90deg, #fef08a 0%, #ffffff 28%, #fda4af 54%, #fde68a 78%, #ffffff 100%);
+      background-size:240% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+      animation:atlGoldFlow 5.5s ease-in-out infinite;
+      filter:drop-shadow(0 0 14px rgba(251,191,36,.42));
+      transition:filter .8s ease, letter-spacing .8s ease;
+    }
+    .atl-ascending .title {
+      letter-spacing:.06em;
+      filter:drop-shadow(0 0 26px rgba(254,240,138,.92)) drop-shadow(0 0 40px rgba(251,113,133,.52));
+    }
+    .atl-mode .artist { color:rgba(254,243,199,.88); }
+    .lyrics-shell.atl-lyrics {
+      border:1px solid rgba(253,230,138,.26);
+      background:linear-gradient(160deg, rgba(16,11,24,.72), rgba(22,12,16,.66));
+      box-shadow:inset 0 0 36px rgba(217,119,6,.14);
+    }
+    .atl-ascending .lyrics-shell.atl-lyrics {
+      border-color:rgba(254,249,195,.6); box-shadow:inset 0 0 58px rgba(253,230,138,.26);
+    }
+    .lyrics-shell.atl-lyrics .lyrics-box {
+      padding:16px 18px;
+      mask-image:linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
+      -webkit-mask-image:linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
+    }
+    .lyrics-shell.atl-lyrics .lyric-line {
+      color:rgba(254,243,199,.38); padding:4px 10px; border-radius:10px; filter:blur(.4px);
+    }
+    .lyrics-shell.atl-lyrics .lyric-line:hover { color:rgba(254,243,199,.78); filter:blur(0); }
+    .lyrics-shell.atl-lyrics .lyric-line.active {
+      position:relative; font-size:20px; font-weight:850; filter:blur(0); padding-bottom:7px; transform:translateX(5px);
+      background:linear-gradient(90deg, #fef08a 0%, #ffffff 34%, #fda4af 66%, #fde68a 100%);
+      background-size:230% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+      animation:atlGoldFlow 4s ease-in-out infinite;
+      filter:drop-shadow(0 0 16px rgba(251,191,36,.55)) drop-shadow(0 0 26px rgba(244,63,94,.32));
+    }
+    .atl-ascending .lyrics-shell.atl-lyrics .lyric-line.active {
+      font-size:22px; filter:drop-shadow(0 0 24px rgba(254,240,138,.96)) drop-shadow(0 0 38px rgba(255,255,255,.65));
+    }
+    .lyrics-shell.atl-lyrics .lyric-line.active::before {
+      content:"✦ "; color:#fde68a; -webkit-text-fill-color:#fde68a; text-shadow:0 0 12px rgba(254,240,138,.95);
+    }
+    .lyrics-shell.atl-lyrics .lyric-line.active::after {
+      content:""; position:absolute; left:10px; bottom:0; width:60%; max-width:260px; height:2px; border-radius:99px;
+      background:linear-gradient(90deg, #f59e0b, #ffffff, #fb7185, #fde68a, #f59e0b);
+      background-size:200% 100%; animation:atlLineSweep 3.2s linear infinite;
+      box-shadow:0 0 10px rgba(253,230,138,.75);
+    }
+
     .prog-row { display:flex; align-items:center; gap:8px; }
     .honor-badge { width:28px; height:28px; flex-shrink:0; }
     .honor-badge svg { width:100%; height:100%; }
@@ -429,10 +498,12 @@
         <div id="fxWrap" class="fx-wrap">
           <canvas id="borderCv" class="border-cv"></canvas>
           <div class="glass player-card" style="overflow:hidden;">
+            <canvas id="cardInnerCv" class="card-inner-cv hidden"></canvas>
             <div id="bsBanner" class="bs-banner hidden">⚡ BEAT SWITCH</div>
             <div id="plasticSheen" class="hidden" style="position:absolute;inset:0;pointer-events:none;opacity:.2;background:linear-gradient(128deg,transparent 22%,rgba(255,255,255,.55) 26%,transparent 31%,transparent 64%,rgba(255,255,255,.4) 68%,transparent 74%);"></div>
             <div id="upperBox" class="upper">
               <div class="cover-wrap">
+                <canvas id="coverHaloCv" class="cover-halo-cv hidden"></canvas>
                 <div id="vinylDisc" class="vinyl-disc"></div>
                 <img id="coverImg" class="cover-img" alt="" />
                 <div id="coverGlow" class="cover-glow"></div>
@@ -694,10 +765,24 @@
       $("highBadge").classList.toggle("hidden", !isU);
       $("progWrap").classList.toggle("horse-tall", isU || state.cinematic?.specialBar === "concorde");
       const isAsap = /a\$ap rocky|asap rocky/i.test(state.trackMeta.artists || "");
+      const isAtl = state.cinematic?.scene === "ye_all_the_love";
       state.isAsapLyrics = isAsap;
-      $("lyricsShell").classList.toggle("asap-usa", isAsap);
-      $("lyricsFlagCv").classList.toggle("hidden", !isAsap);
-      $("lyricsFlagScrim").classList.toggle("hidden", !isAsap);
+      state.isAllTheLove = isAtl;
+      $("fxWrap").classList.toggle("atl-mode", isAtl);
+      if (!isAtl) $("fxWrap").classList.remove("atl-ascending");
+      $("cardInnerCv").classList.toggle("hidden", !isAtl);
+      $("coverHaloCv").classList.toggle("hidden", !isAtl);
+      $("lyricsShell").classList.toggle("asap-usa", isAsap && !isAtl);
+      $("lyricsShell").classList.toggle("atl-lyrics", isAtl);
+      $("lyricsFlagCv").classList.toggle("hidden", !(isAsap || isAtl));
+      $("lyricsFlagScrim").classList.toggle("hidden", !(isAsap && !isAtl));
+      if (isAtl) {
+        state.palette = { c1: "#d97706", c2: "#9f1239", accent: "#fde68a", ember: "#fef08a" };
+        document.documentElement.style.setProperty("--c1", "#d97706");
+        document.documentElement.style.setProperty("--c2", "#9f1239");
+        document.documentElement.style.setProperty("--accent", "#fde68a");
+        document.documentElement.style.setProperty("--ember", "#fef08a");
+      }
     }
 
     function extractColors(img) {
@@ -1691,6 +1776,9 @@
 
     // 5. Album Lore Archive & Modal (40+ curated album stories + automatic live Spotify metadata fallback)
     const ALBUM_LORES = [
+      { m: ["bully", "all the love"], tag: "BULLY · Fairuz 1963 × Talkbox", prod: "Ye, André Troutman, Che Pope, Quadwoofer",
+        story: "Ye'nin 2026 tarihli 12. stüdyo albümü BULLY'nin kalbi sayılan ALL THE LOVE, efsane Lübnanlı sanatçı Fairuz'un Rahbani Kardeşler imzalı 1963 klasiği 'Fayek Alaya (فايق عليا)' parçasını sample'lıyor. Talkbox efsanesi André Troutman'ın 02:09–02:41 arasındaki ilahi yükselişiyle birleşen parça, 'Wounds get healed with time' dizeleriyle kırıkların altınla iyileşmesini anlatıyor.",
+        facts: [["Ana Sample", "Fairuz — Fayek Alaya (1963, Beyrut)"], ["Talkbox", "André Troutman (02:09–02:41 Zirve)"], ["Albüm", "BULLY · 4. Parça (2026)"]] },
       { m: ["ds2", "dirty sprite 2"], tag: "Trap Klasiği · 2015", prod: "Metro Boomin, Southside, Zaytoven",
         story: "Future'ın 2014–2015 efsanevi mixtape üçlemesinin (Monster, Beast Mode, 56 Nights) zirvesi olan DS2, modern trap müziğin ses tasarımını baştan yazdı. İkonik mor-turkuaz akışkan kapak görseli aslında Slovenyalı sanatçı Sanja Tošić'in Shutterstock'ta yalnızca 80 dolara sattığı bir su-mürekkep fotoğrafıydı — kimya ders kitaplarında bile çıkınca internette viral oldu.",
         facts: [["Çıkış Yılı", "2015 · Billboard #1"], ["Kapak Sırrı", "80$ Shutterstock görseli + gizli Future portresi"], ["Kayıt", "Parçaların çoğu stüdyoda tek seferde doğaçlama"]] },
@@ -1978,7 +2066,14 @@
       if (state.showViz) {
         drawVisualizer($("vizCv"), time);
       }
-      if (state.showLyrics && state.isAsapLyrics && window.CinematicFX.drawColorAmericanFlag) {
+      if (state.isAllTheLove) {
+        if (window.CinematicFX.drawAllTheLoveCardInner) window.CinematicFX.drawAllTheLoveCardInner($("cardInnerCv"), time, state);
+        if (!state.showLyrics && window.CinematicFX.drawAllTheLoveCoverHalo) window.CinematicFX.drawAllTheLoveCoverHalo($("coverHaloCv"), time, state);
+        if (state.showLyrics && window.CinematicFX.drawAllTheLoveLyricsBg) window.CinematicFX.drawAllTheLoveLyricsBg($("lyricsFlagCv"), time, state);
+        if (window.CinematicFX.getAllTheLoveAscensionLevel) {
+          $("fxWrap").classList.toggle("atl-ascending", window.CinematicFX.getAllTheLoveAscensionLevel() > 0.22);
+        }
+      } else if (state.showLyrics && state.isAsapLyrics && window.CinematicFX.drawColorAmericanFlag) {
         window.CinematicFX.drawColorAmericanFlag($("lyricsFlagCv"), time, state.isPlaying);
       }
       window.CinematicFX.drawBackground($("bgFxCv"), dt, time, state);
