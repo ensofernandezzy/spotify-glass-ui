@@ -908,12 +908,37 @@
 
       if (state.tab === "search") {
         $("subbar").classList.add("hidden");
-        if (!state.searchItems.length) {
+        if (state.searchLoading) {
+          list.innerHTML = '<div class="empty">Aranıyor...</div>';
+          return;
+        }
+        if (state.searchError) {
+          list.innerHTML = `<div class="empty">${state.searchError}</div>`;
+          return;
+        }
+        const hasArt = Boolean(state.searchArtists?.length);
+        const hasTrk = Boolean(state.searchItems?.length);
+        if (!hasArt && !hasTrk) {
           list.innerHTML = '<div class="empty">Yukarıya şarkı veya sanatçı adı yaz, tıklayınca direkt buradan çalsın! (+ tuşuyla sıraya ekle)</div>';
           return;
         }
-        for (const t of state.searchItems) {
-          list.appendChild(makeTrackRow(t, () => playOnStandalone({ trackUri: t.uri })));
+        if (hasArt) {
+          const h = document.createElement("div"); h.className = "sec-hdr"; h.textContent = "Sanatçılar";
+          list.appendChild(h);
+          for (const ar of state.searchArtists) {
+            const row = document.createElement("div");
+            row.className = "item";
+            row.innerHTML = `<img class="thumb" style="border-radius:50%;" src="${ar.coverUrl || ""}"/><div class="meta"><div class="iname"></div><div class="isub">Sanatçı • Albümlerini gör</div></div>`;
+            row.querySelector(".iname").textContent = ar.name;
+            row.onclick = () => openArtistView(ar.name, ar.id);
+            list.appendChild(row);
+          }
+        }
+        if (hasTrk) {
+          if (hasArt) { const h2 = document.createElement("div"); h2.className = "sec-hdr"; h2.textContent = "Şarkılar"; list.appendChild(h2); }
+          for (const t of state.searchItems) {
+            list.appendChild(makeTrackRow(t, () => playOnStandalone({ trackUri: t.uri })));
+          }
         }
         return;
       }
@@ -1476,15 +1501,61 @@
       }
       state.selectedPl = null; renderSide();
     };
+    let searchSeq = 0;
+    async function runSearch(rawQ) {
+      const q = (rawQ || "").trim();
+      const seq = ++searchSeq;
+      if (!q) {
+        state.searchLoading = false; state.searchError = ""; state.searchItems = []; state.searchArtists = [];
+        renderSide(); return;
+      }
+      state.searchLoading = true; state.searchError = "";
+      renderSide();
+      try {
+        const [trR, arR] = await Promise.all([
+          spApi(`search?q=${encodeURIComponent(q)}&type=track&limit=10`),
+          spApi(`search?q=${encodeURIComponent(q)}&type=artist&limit=3`)
+        ]);
+        if (seq !== searchSeq) return;
+        let tracks = trR.ok ? (trR.data?.tracks?.items || []) : [];
+        let artists = arR.ok ? (arR.data?.artists?.items || []) : [];
+        if (!tracks.length && !trR.ok) {
+          // Fallback to local /api/search if browser call failed
+          const loc = await fetch(`/api/search?q=${encodeURIComponent(q)}`).then(r => r.json()).catch(() => ({ items: [] }));
+          if (seq !== searchSeq) return;
+          state.searchItems = loc.items || [];
+          state.searchArtists = [];
+        } else {
+          state.searchItems = tracks.map(t => ({
+            id: t.id, uri: t.uri, name: t.name,
+            artists: (t.artists || []).map(a => a.name).join(", "),
+            durationMs: t.duration_ms || 0,
+            coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || t.album?.images?.[0]?.url || ""
+          }));
+          state.searchArtists = artists.map(a => ({
+            id: a.id, name: a.name,
+            coverUrl: a.images?.[a.images.length - 1]?.url || a.images?.[0]?.url || ""
+          }));
+        }
+        state.searchLoading = false;
+        if (!state.searchItems.length && !state.searchArtists.length) {
+          state.searchError = `"${q}" için sonuç bulunamadı.`;
+        }
+      } catch {
+        if (seq !== searchSeq) return;
+        state.searchLoading = false;
+        state.searchError = "Arama sırasında bağlantı hatası oldu, tekrar dene.";
+      }
+      renderSide();
+    }
     $("searchInput").oninput = (e) => {
       clearTimeout(searchTimer);
-      const q = e.target.value.trim();
-      searchTimer = setTimeout(async () => {
-        const d = await fetch(`/api/search?q=${encodeURIComponent(q)}`).then(r => r.json());
-        state.searchItems = d.items || [];
-        renderSide();
-      }, 280);
+      const q = e.target.value;
+      searchTimer = setTimeout(() => runSearch(q), 260);
     };
+    $("searchInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { clearTimeout(searchTimer); runSearch($("searchInput").value); }
+    });
 
     // Scrubbing
     function calcMs(e) {
@@ -1719,14 +1790,27 @@
       function leaveRoom(silent) {
         clearTimeout(room.syncTimer);
         clearInterval(room.hbTimer);
-        if (room.client) {
-          if (!silent) publishMsg({ type: "leave" });
-          try { room.client.end(true); } catch {}
-        }
+        const oldCli = room.client;
+        const oldTopic = room.topic;
+        const oldId = room.id;
+        const oldNick = room.nick;
         room.client = null; room.code = null; room.topic = null;
         room.isHost = false; room.allowAll = false; room.members.clear();
         $("roomStatusTxt").textContent = "Arkadaşlarla aynı saniyede aynı şarkıyı dinle.";
         renderRoomUI();
+        if (oldCli) {
+          if (!silent && oldCli.connected && oldTopic) {
+            try {
+              oldCli.publish(oldTopic, JSON.stringify({ type: "leave", from: oldId, nick: oldNick }), { qos: 0 }, () => {
+                setTimeout(() => { try { oldCli.end(); } catch {} }, 140);
+              });
+            } catch {
+              try { oldCli.end(); } catch {}
+            }
+          } else {
+            try { oldCli.end(); } catch {}
+          }
+        }
       }
 
       async function connectRoom(code, asHost) {
@@ -1752,7 +1836,7 @@
         room.isHost = asHost;
         room.allowAll = false;
         $("roomAllowAll").checked = false;
-        room.members.set(room.id, { nick: room.nick, isHost: room.isHost });
+        room.members.set(room.id, { nick: room.nick, isHost: room.isHost, seen: Date.now() });
 
         let idx = 0;
         const tryConnect = () => {
@@ -1767,6 +1851,13 @@
             clean: true,
             connectTimeout: 5500,
             reconnectPeriod: 3000,
+            keepalive: 15,
+            will: {
+              topic: room.topic,
+              payload: JSON.stringify({ type: "leave", from: room.id, nick: room.nick }),
+              qos: 0,
+              retain: false
+            }
           });
           room.client = cli;
           let opened = false;
@@ -1781,11 +1872,21 @@
               $("roomStatusTxt").textContent = asHost ? "Oda aktif! Kodu arkadaşına at." : "Odaya bağlandın! Host ile senkronize.";
               renderRoomUI();
               publishMsg({ type: "hello", isHost: room.isHost });
-              if (room.isHost) {
-                broadcastSync(true);
-                clearInterval(room.hbTimer);
-                room.hbTimer = setInterval(() => { if (room.isHost) broadcastSync(true); }, 10000);
-              }
+              clearInterval(room.hbTimer);
+              room.hbTimer = setInterval(() => {
+                publishMsg({ type: "ping", isHost: room.isHost, allowAll: room.isHost ? room.allowAll : undefined });
+                if (room.isHost) broadcastSync(true);
+                // Prune any silent/disconnected ghosts (>22s)
+                const now = Date.now();
+                let changed = false;
+                for (const [mid, m] of room.members) {
+                  if (mid !== room.id && m.seen && now - m.seen > 22000) {
+                    room.members.delete(mid); changed = true;
+                  }
+                }
+                if (changed) renderRoomUI();
+              }, 8000);
+              if (room.isHost) broadcastSync(true);
             });
           });
 
@@ -1794,24 +1895,26 @@
             try { msg = JSON.parse(payload.toString()); } catch { return; }
             if (!msg || msg.from === room.id) return;
             if (msg.type === "hello") {
-              room.members.set(msg.from, { nick: msg.nick || "Arkadaş", isHost: Boolean(msg.isHost) });
+              room.members.set(msg.from, { nick: msg.nick || "Arkadaş", isHost: Boolean(msg.isHost), seen: Date.now() });
               renderRoomUI();
               publishMsg({ type: "presence", isHost: room.isHost, allowAll: room.allowAll });
               if (room.isHost) {
                 showToast(`👥 ${msg.nick || "Bir arkadaşın"} odaya katıldı!`);
                 setTimeout(() => broadcastSync(true), 350);
               }
-            } else if (msg.type === "presence") {
-              room.members.set(msg.from, { nick: msg.nick || "Arkadaş", isHost: Boolean(msg.isHost) });
+            } else if (msg.type === "presence" || msg.type === "ping") {
+              room.members.set(msg.from, { nick: msg.nick || "Arkadaş", isHost: Boolean(msg.isHost), seen: Date.now() });
               if (typeof msg.allowAll === "boolean" && msg.isHost) room.allowAll = msg.allowAll;
               renderRoomUI();
             } else if (msg.type === "leave") {
-              room.members.delete(msg.from);
+              const existed = room.members.delete(msg.from);
               renderRoomUI();
-              showToast(`👋 ${msg.nick || "Biri"} odadan ayrıldı.`);
+              if (existed) showToast(`👋 ${msg.nick || "Biri"} odadan ayrıldı.`);
             } else if (msg.type === "sync") {
+              if (room.members.has(msg.from)) room.members.get(msg.from).seen = Date.now();
               applyRemoteSync(msg);
             } else if (msg.type === "react") {
+              if (room.members.has(msg.from)) room.members.get(msg.from).seen = Date.now();
               spawnReaction(msg.emoji || "🔥", msg.nick || "Arkadaş");
             }
           });
