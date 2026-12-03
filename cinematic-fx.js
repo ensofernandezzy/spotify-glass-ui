@@ -304,6 +304,11 @@
       return { scene: "asap_longlive", specialBar: "asap_star", plasticSheen: false, seedVar };
     }
 
+    // 9. KENDRICK LAMAR — TO PIMP A BUTTERFLY ONLY (exclusive flowing poop/sludge progress bar)
+    if (artist.includes("kendrick lamar") && album.includes("to pimp a butterfly")) {
+      return { scene: null, specialBar: "tpab_poop", plasticSheen: false, seedVar };
+    }
+
     return null;
   }
 
@@ -905,6 +910,147 @@
         fg.addColorStop(0, "#ffffff"); fg.addColorStop(0.45, "#38bdf8"); fg.addColorStop(1, "rgba(124,58,237,0)");
         ctx.fillStyle = fg;
         ctx.beginPath(); ctx.moveTo(ex, mid - 5); ctx.lineTo(ex - fl, mid); ctx.lineTo(ex, mid + 5); ctx.closePath(); ctx.fill();
+      }
+    } else if (mode === "tpab_poop") {
+      // Exclusive Kendrick Lamar — To Pimp a Butterfly flowing poop/sludge progress bar
+      const tFlow = playing ? time * 3.8 : 0.8;
+      const tipX = Math.max(14, Math.min(w - 14, ratio * w));
+
+      // 1. Thick organic lumpy flowing brown stream
+      const topPts = [];
+      const botPts = [];
+      const step = 4;
+      for (let x = 4; x <= tipX; x += step) {
+        const bulge = Math.sin(x * 0.11 - tFlow) * 1.45 + Math.sin(x * 0.23 - tFlow * 1.6) * 0.75;
+        const sway = Math.sin(x * 0.06 - tFlow * 0.8) * 0.85;
+        const halfH = 3.2 + bulge * 0.55;
+        topPts.push([x, mid + sway - halfH]);
+        botPts.push([x, mid + sway + halfH]);
+      }
+      if (topPts.length > 1) {
+        const bg = ctx.createLinearGradient(0, mid - 6, 0, mid + 7);
+        bg.addColorStop(0, "#7c471e");
+        bg.addColorStop(0.45, "#5c3314");
+        bg.addColorStop(1, "#361b08");
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(topPts[0][0], topPts[0][1]);
+        for (let i = 1; i < topPts.length; i++) ctx.lineTo(topPts[i][0], topPts[i][1]);
+        ctx.lineTo(tipX + 2, mid);
+        for (let i = botPts.length - 1; i >= 0; i--) ctx.lineTo(botPts[i][0], botPts[i][1]);
+        ctx.closePath();
+        ctx.fillStyle = bg;
+        ctx.shadowColor = "rgba(42, 20, 6, 0.85)";
+        ctx.shadowBlur = 6;
+        ctx.fill();
+
+        // Dark sludge outline
+        ctx.strokeStyle = "#291406";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Wet glossy specular highlight ribbon flowing along the top
+        ctx.beginPath();
+        for (let i = 0; i < topPts.length; i++) {
+          const hx = topPts[i][0], hy = topPts[i][1] + 1.4;
+          i === 0 ? ctx.moveTo(hx, hy) : ctx.lineTo(hx, hy);
+        }
+        ctx.strokeStyle = "rgba(218, 165, 108, 0.34)";
+        ctx.lineWidth = 1.35;
+        ctx.lineCap = "round";
+        ctx.shadowBlur = 0;
+        ctx.stroke();
+
+        // Slow dripping goo droplets along the bottom edge
+        const dripCount = Math.min(6, Math.floor((tipX - 20) / 46));
+        for (let d = 0; d < dripCount; d++) {
+          const dx = 28 + d * 46 + Math.sin(d * 2.1) * 10;
+          if (dx >= tipX - 10) continue;
+          const cyc = ((playing ? time * 0.55 : 0.3) + d * 0.37) % 1;
+          const dropLen = 2.2 + Math.sin(cyc * Math.PI) * 5.2;
+          ctx.fillStyle = "#4a270d";
+          ctx.beginPath();
+          ctx.moveTo(dx - 2.3, mid + 3);
+          ctx.quadraticCurveTo(dx - 1.2, mid + 3 + dropLen, dx, mid + 4.4 + dropLen);
+          ctx.quadraticCurveTo(dx + 1.2, mid + 3 + dropLen, dx + 2.3, mid + 3);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 2. Subtle greenish-tan wavy stink fumes rising above the stream
+      const fumeCount = Math.min(4, Math.max(1, Math.floor(tipX / 75)));
+      ctx.save();
+      ctx.strokeStyle = "rgba(163, 190, 92, 0.42)";
+      ctx.lineWidth = 1.1;
+      ctx.lineCap = "round";
+      for (let f = 0; f < fumeCount; f++) {
+        const fx = Math.min(tipX - 4, (f + 0.7) * (tipX / fumeCount));
+        const ph = (playing ? time * 2.4 : 0.5) + f * 1.9;
+        const rise = (ph % 1) * 4;
+        ctx.globalAlpha = 0.25 + Math.sin((ph % 1) * Math.PI) * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(fx, mid - 5 - rise * 0.4);
+        ctx.quadraticCurveTo(fx + Math.sin(ph * 3) * 2.8, mid - 8.5 - rise * 0.6, fx - Math.sin(ph * 3) * 2.2, mid - 12 - rise * 0.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 3. Sculpted 3-tier cartoon poop swirl at the advancing tip
+      ctx.save();
+      ctx.translate(tipX, mid + 1);
+      const bob = playing ? Math.sin(time * 5.5) * 0.7 : 0;
+      ctx.translate(0, bob);
+
+      const drawTier = (y, rx, ry, col) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(0, y, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#261205";
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      };
+      drawTier(3.2, 6.8, 3.2, "#4f2a10");
+      drawTier(0.2, 5.2, 2.7, "#633616");
+      drawTier(-2.6, 3.4, 2.2, "#75411c");
+      // Pointed top curl
+      ctx.fillStyle = "#7c471e";
+      ctx.beginPath();
+      ctx.moveTo(-2.2, -3.6);
+      ctx.quadraticCurveTo(0.2, -8.5, 2.8, -6.2);
+      ctx.quadraticCurveTo(1.4, -4.4, 2.1, -3.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#261205";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      // Little glossy shine dots
+      ctx.fillStyle = "rgba(235, 190, 140, 0.48)";
+      ctx.beginPath();
+      ctx.ellipse(-2.3, 2.6, 1.5, 0.7, -0.3, 0, Math.PI * 2);
+      ctx.ellipse(-1.6, -0.2, 1.2, 0.55, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 4. Tiny buzzing fly orbiting near the swirl tip
+      if (playing) {
+        const fa = time * 6.2;
+        const bx = tipX + Math.cos(fa) * 9.5;
+        const by = mid - 5.5 + Math.sin(fa * 2) * 3.4;
+        ctx.save();
+        ctx.fillStyle = "rgba(255,255,255,0.65)";
+        ctx.beginPath();
+        ctx.ellipse(bx - 1.3, by - 1.3, 1.7, 0.9, -0.6 + Math.sin(time * 40) * 0.4, 0, Math.PI * 2);
+        ctx.ellipse(bx + 1.3, by - 1.3, 1.7, 0.9, 0.6 - Math.sin(time * 40) * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#18181b";
+        ctx.beginPath();
+        ctx.arc(bx, by, 1.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
     }
     ctx.restore();
