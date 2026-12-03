@@ -665,8 +665,11 @@
       return { scene: seed % 2 === 0 ? "carti_vamp" : "carti_sky", specialBar: "vamp_fangs", plasticSheen: false, seedVar };
     }
 
-    // 3. KANYE WEST / YE (Every single album!)
-    if (artist.includes("kanye west") || artist.includes("kids see ghosts") || /\bye\b/.test(artist)) {
+    // 3. KANYE WEST / YE (Every single album + museum-grade ALL THE LOVE 7-layer masterpiece!)
+    if (artist.includes("kanye west") || artist.includes("kids see ghosts") || artist.includes("troutman") || /\bye\b/.test(artist)) {
+      if (track.includes("all the love")) {
+        return { scene: "ye_all_the_love", specialBar: "ye_all_the_love", plasticSheen: false, seedVar };
+      }
       if (album.includes("graduation")) return { scene: "ye_grad", specialBar: null, plasticSheen: false, seedVar };
       if (album.includes("808s") || album.includes("heartbreak")) return { scene: "ye_808", specialBar: null, plasticSheen: false, seedVar };
       if (album.includes("dark twisted fantasy") || album.includes("watch the throne")) return { scene: "ye_mbdtf", specialBar: null, plasticSheen: false, seedVar };
@@ -913,6 +916,8 @@
           ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 18); ctx.stroke();
         }
       }
+    } else if (sc === "ye_all_the_love") {
+      drawAllTheLoveBg(ctx, W, H, cx, cy, dt, time, state);
     } else if (sc && sc.startsWith("future_")) {
       drawFutureBackground(ctx, W, H, cx, cy, dt, time, cin, playing);
     }
@@ -1437,7 +1442,7 @@
     if (!cin) return false;
     const sc = cin.scene;
     const isFuture = Boolean(sc && sc.startsWith("future_"));
-    if (!isFuture && !["carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "thug_slatt_king", "wayne_lighter", "wayne_martian", "asap_fashion", "asap_longlive", "asap_wild", "asap_livelove", "asap_purple", "asap_testing", "asap_testing_hard", "asap_electric", "asap_ruby"].includes(sc)) {
+    if (!isFuture && !["ye_all_the_love", "carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "thug_slatt_king", "wayne_lighter", "wayne_martian", "asap_fashion", "asap_longlive", "asap_wild", "asap_livelove", "asap_purple", "asap_testing", "asap_testing_hard", "asap_electric", "asap_ruby"].includes(sc)) {
       return false; // Let BorderFX draw the 100-effect border on top of our cinematic background!
     }
 
@@ -1635,6 +1640,8 @@
           ctx.fillStyle = i % 3 === 0 ? "#f43f5e" : "#e2e8f0"; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; ctx.fill();
         }
       }
+    } else if (sc === "ye_all_the_love") {
+      drawAllTheLoveFg(ctx, bx, by, bw, bh, br, dt, time, playing);
     } else if (isFuture) {
       drawFutureForeground(ctx, bx, by, bw, bh, br, dt, time, cin, playing);
     }
@@ -2037,6 +2044,8 @@
         ctx.fill();
         ctx.restore();
       }
+    } else if (mode === "ye_all_the_love") {
+      drawAllTheLoveBar(ctx, w, h, mid, ex, time, playing, state);
     } else if (mode.startsWith("future_")) {
       drawFutureBar(ctx, w, h, mid, ex, ratio, time, mode, playing, state);
     }
@@ -2164,6 +2173,412 @@
     }
   }
 
+  // ========= YE — ALL THE LOVE (BULLY 2026) 7-LAYER + 02:09–02:41 DIVINE TALKBOX ASCENSION =========
+  const atlMotes = Array.from({ length: 60 }, (_, i) => ({
+    x: (i * 0.083 + 0.04) % 1, y: (i * 0.137 + 0.07) % 1,
+    r: 1.1 + (i % 4) * 0.55,
+    vy: 0.015 + (i % 5) * 0.006,
+    vx: ((i % 2 === 0 ? 1 : -1) * 0.003),
+    ph: i * 0.9,
+    col: i % 3 === 0 ? "#fde68a" : (i % 3 === 1 ? "#fda4af" : "#ffffff"),
+  }));
+  const atlWhispers = [
+    { x: 0.14, y: 0.24, txt: "فايق عليا", s: 22, ph: 0 },
+    { x: 0.84, y: 0.78, txt: "فايق عليا", s: 20, ph: 2.1 },
+    { x: 0.85, y: 0.22, txt: "ALL THE SHINE", s: 11, ph: 4.2 },
+    { x: 0.12, y: 0.80, txt: "1963 · BEIRUT", s: 11, ph: 1.3 },
+  ];
+  const atlVeins = [
+    [[0, 0.18], [0.06, 0.22], [0.11, 0.19], [0.16, 0.26], [0.22, 0.23]],
+    [[0.06, 0.22], [0.09, 0.31], [0.14, 0.35]],
+    [[1, 0.78], [0.93, 0.73], [0.87, 0.77], [0.81, 0.69], [0.76, 0.72]],
+    [[0.93, 0.73], [0.90, 0.63], [0.85, 0.59]],
+    [[1, 0.14], [0.94, 0.18], [0.89, 0.15], [0.84, 0.21]],
+    [[0, 0.86], [0.07, 0.82], [0.13, 0.85], [0.19, 0.79]],
+  ];
+  let atlAscSmooth = 0;
+
+  function getAtlWindow(durationMs) {
+    if (!durationMs || durationMs >= 180000) return { start: 129000, peak: 150000, end: 161500 };
+    return { start: durationMs * 0.56, peak: durationMs * 0.65, end: durationMs * 0.72 };
+  }
+
+  function updateAtlAscension(state, dt) {
+    const ms = state.progressMs || 0;
+    const win = getAtlWindow(state.durationMs || 230000);
+    let target = 0;
+    if (ms >= win.start - 1200 && ms <= win.end + 2500) {
+      if (ms < win.start + 3500) target = Math.max(0, Math.min(1, (ms - (win.start - 1200)) / 4700));
+      else if (ms > win.end - 1000) target = Math.max(0, Math.min(1, ((win.end + 2500) - ms) / 3500));
+      else target = ms >= win.peak - 5000 ? 1.0 : 0.82;
+    }
+    atlAscSmooth += (target - atlAscSmooth) * Math.min(1, (dt || 0.016) * 2.2);
+    return atlAscSmooth;
+  }
+
+  function drawLevantineStar(ctx, cx, cy, r, rot, strokeCol, fillCol, lineW) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+    for (let k = 0; k < 2; k++) {
+      ctx.save(); ctx.rotate((k * Math.PI) / 4);
+      ctx.beginPath(); ctx.rect(-r * 0.71, -r * 0.71, r * 1.42, r * 1.42);
+      if (fillCol) { ctx.fillStyle = fillCol; ctx.fill(); }
+      if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = lineW || 1.2; ctx.stroke(); }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawAllTheLoveBg(ctx, W, H, cx, cy, dt, time, state) {
+    const playing = state.isPlaying;
+    const t = playing ? time : 1.6;
+    const A = updateAtlAscension(state, dt);
+
+    // Warm Beirut velvet twilight atmospheric wash
+    const baseG = ctx.createRadialGradient(W * 0.2, H * 0.22, 20, cx, cy, Math.max(W, H) * 0.78);
+    baseG.addColorStop(0, "rgba(217,119,6,0.22)");
+    baseG.addColorStop(0.55, "rgba(159,18,57,0.16)");
+    baseG.addColorStop(1, "rgba(88,28,135,0.1)");
+    ctx.fillStyle = baseG; ctx.fillRect(0, 0, W, H);
+
+    // DIVINE ASCENSION (02:09–02:41): 9 Golden Cathedral God-Rays & Weightless Halo Shockwaves!
+    if (A > 0.02) {
+      ctx.save();
+      const topGlow = ctx.createRadialGradient(cx, -30, 20, cx, 0, Math.max(W, H) * 0.78);
+      topGlow.addColorStop(0, `rgba(255,251,235,${0.4 * A})`);
+      topGlow.addColorStop(0.38, `rgba(253,230,138,${0.22 * A})`);
+      topGlow.addColorStop(0.7, `rgba(251,113,133,${0.09 * A})`);
+      topGlow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = topGlow; ctx.fillRect(0, 0, W, H);
+
+      for (let i = -4; i <= 4; i++) {
+        const ang = i * 0.145 + Math.sin(t * 0.45 + i * 0.7) * 0.04;
+        ctx.save(); ctx.translate(cx, -40); ctx.rotate(ang);
+        const rg = ctx.createLinearGradient(0, 0, 0, H * 1.25);
+        rg.addColorStop(0, `rgba(255,255,255,${(0.22 - Math.abs(i) * 0.024) * A})`);
+        rg.addColorStop(0.45, `rgba(253,230,138,${(0.16 - Math.abs(i) * 0.018) * A})`);
+        rg.addColorStop(1, "rgba(251,113,133,0)");
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.lineTo(80, H * 1.25); ctx.lineTo(-80, H * 1.25); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      for (let r = 0; r < 4; r++) {
+        const p = ((t * 0.18 + r * 0.25) % 1);
+        const rad = 110 + p * Math.max(W, H) * 0.56;
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(254,240,138,${(1 - p) * 0.4 * A})`;
+        ctx.lineWidth = 1.6 + (1 - p) * 1.8; ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Giant rotating Fairuz 1963 Levantine 8-point Gold Mandala
+    const rad = Math.min(W, H) * (0.44 + A * 0.12);
+    ctx.save();
+    ctx.globalAlpha = 0.16 + A * 0.34;
+    drawLevantineStar(ctx, cx, cy, rad, t * (0.055 + A * 0.06), A > 0.3 ? "#ffffff" : "rgba(253,230,138,0.65)", null, 1.3 + A * 0.7);
+    drawLevantineStar(ctx, cx, cy, rad * 0.76, -t * (0.04 + A * 0.05), "rgba(251,113,133,0.58)", null, 1.1 + A * 0.5);
+    if (A > 0.15) drawLevantineStar(ctx, cx, cy, rad * 0.52, t * 0.11, `rgba(254,240,138,${0.8 * A})`, null, 1.1);
+    ctx.strokeStyle = `rgba(253,230,138,${0.26 + A * 0.35})`; ctx.lineWidth = 1 + A * 0.5;
+    ctx.beginPath(); ctx.arc(cx, cy, rad * 1.02, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, rad * 0.56, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    // André Troutman silky Talkbox synthwave choir ribbons
+    const ribCount = A > 0.2 ? 6 : 4;
+    for (let r = 0; r < ribCount; r++) {
+      ctx.beginPath();
+      const baseY = H * (0.20 + (r / Math.max(1, ribCount - 1)) * 0.60);
+      for (let x = 0; x <= W; x += 10) {
+        const env = Math.sin((x / W) * Math.PI);
+        const y = baseY
+          + Math.sin(x * 0.009 - t * (1.8 + A * 1.5 + r * 0.3) + r * 1.4) * (20 + A * 26) * env
+          + Math.cos(x * 0.022 + t * (2.6 + A * 1.6) + r) * (7 + A * 9) * env;
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      const g = ctx.createLinearGradient(0, 0, W, 0);
+      g.addColorStop(0, "rgba(253,230,138,0)");
+      g.addColorStop(0.35, r % 2 === 0 ? `rgba(254,240,138,${0.24 + A * 0.28})` : `rgba(251,113,133,${0.2 + A * 0.22})`);
+      g.addColorStop(0.65, r % 2 === 0 ? `rgba(255,255,255,${0.18 + A * 0.28})` : `rgba(253,230,138,${0.2 + A * 0.24})`);
+      g.addColorStop(1, "rgba(253,230,138,0)");
+      ctx.strokeStyle = g; ctx.lineWidth = 1.9 + A * 1.1; ctx.stroke();
+    }
+
+    // Floating Fairuz Arabic calligraphy whispers
+    ctx.save();
+    for (const w of atlWhispers) {
+      const a = (0.08 + A * 0.14) + Math.sin(t * 0.7 + w.ph) * 0.05;
+      ctx.globalAlpha = Math.max(0.02, a);
+      ctx.fillStyle = A > 0.4 ? "#ffffff" : "#fde68a";
+      ctx.font = w.s > 14 ? `600 ${w.s}px serif` : `700 ${w.s}px monospace`;
+      ctx.textAlign = "center";
+      ctx.fillText(w.txt, w.x * W + Math.sin(t * 0.4 + w.ph) * 14, w.y * H - A * 16 + Math.cos(t * 0.5 + w.ph) * 10);
+    }
+    ctx.restore();
+
+    // Rising "all the shine" starlight motes (accelerate upward with vertical light tails during Ascension!)
+    const speedMult = 1 + A * 4.2;
+    for (const m of atlMotes) {
+      if (playing) {
+        m.y = (m.y - m.vy * speedMult * dt + 1) % 1;
+        m.x = (m.x + m.vx * dt + 1) % 1;
+      }
+      const mx = m.x * W, my = m.y * H;
+      const tw = 0.35 + A * 0.45 + Math.sin(t * 3.5 + m.ph) * 0.3;
+      ctx.globalAlpha = Math.max(0.05, Math.min(1, tw));
+      if (A > 0.12) {
+        const tail = 14 + A * 38;
+        const tg = ctx.createLinearGradient(mx, my, mx, my + tail);
+        tg.addColorStop(0, m.col); tg.addColorStop(1, "rgba(253,230,138,0)");
+        ctx.strokeStyle = tg; ctx.lineWidth = m.r * 0.9;
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my + tail); ctx.stroke();
+      }
+      ctx.fillStyle = A > 0.5 ? "#ffffff" : m.col;
+      ctx.shadowColor = m.col; ctx.shadowBlur = 8 + A * 10;
+      ctx.beginPath(); ctx.arc(mx, my, m.r * (1 + A * 0.35), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+
+  function drawAllTheLoveFg(ctx, bx, by, bw, bh, br, dt, time, playing) {
+    const t = playing ? time : 1.6;
+    const A = atlAscSmooth;
+
+    // Angelic Golden Light Wings blooming on card flanks during Ascension!
+    if (A > 0.05) {
+      ctx.save();
+      for (const side of [-1, 1]) {
+        const ox = side === -1 ? bx : bx + bw;
+        const oy = by + bh * 0.52;
+        for (let f = 0; f < 5; f++) {
+          const len = (11 + (4 - Math.abs(f - 2)) * 3.5) * A;
+          const lift = -10 - f * 9;
+          ctx.beginPath();
+          ctx.moveTo(ox, oy + (f - 2) * 16);
+          ctx.quadraticCurveTo(ox + side * len * 0.7, oy + (f - 2) * 18 + lift * 0.4 + Math.sin(t * 2.2 + f) * 2.5, ox + side * len, oy + (f - 2) * 24 + lift);
+          const wg = ctx.createLinearGradient(ox, oy, ox + side * len, oy + lift);
+          wg.addColorStop(0, `rgba(255,255,255,${0.75 * A})`);
+          wg.addColorStop(0.55, `rgba(253,230,138,${0.5 * A})`);
+          wg.addColorStop(1, "rgba(251,113,133,0)");
+          ctx.strokeStyle = wg; ctx.lineWidth = 2.4 - Math.abs(f - 2) * 0.3;
+          ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 12 * A; ctx.lineCap = "round"; ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    const perG = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+    perG.addColorStop(0, "#fef08a"); perG.addColorStop(0.35, "#ffffff");
+    perG.addColorStop(0.68, "#fda4af"); perG.addColorStop(1, "#f59e0b");
+    rr(ctx, bx, by, bw, bh, br);
+    ctx.strokeStyle = perG; ctx.globalAlpha = 0.55 + A * 0.45;
+    ctx.lineWidth = 1.8 + A * 1.3;
+    if (A > 0.1) { ctx.shadowColor = "#fde68a"; ctx.shadowBlur = 16 * A; }
+    ctx.stroke();
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+
+    // Twin counter-orbiting Talkbox light ribbons
+    const orbSpd = 0.085 + A * 0.08;
+    for (let k = 0; k < 2; k++) {
+      const head = k === 0 ? (t * orbSpd) % 1 : (1 - (t * orbSpd * 0.85) % 1);
+      const dir = k === 0 ? -1 : 1;
+      ctx.beginPath();
+      for (let s = 0; s < 24; s++) {
+        const pt = ptOnRect(head + dir * s * 0.0045, bx, by, bw, bh, br);
+        s === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = A > 0.45 ? "#ffffff" : (k === 0 ? "#fde68a" : "#fda4af");
+      ctx.lineWidth = 2.4 + A * 1.1; ctx.shadowColor = "#fde68a"; ctx.shadowBlur = 12 + A * 12; ctx.stroke();
+      const tip = ptOnRect(head, bx, by, bw, bh, br);
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(tip.x, tip.y, 2.8 + A * 1.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    // 4 Corner Levantine 8-point filigree stars
+    [[bx + 6, by + 6, 1], [bx + bw - 6, by + 6, -1], [bx + 6, by + bh - 6, -1], [bx + bw - 6, by + bh - 6, 1]].forEach(([sx, sy, dir]) => {
+      ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 9 + A * 14;
+      drawLevantineStar(ctx, sx, sy, 6.8 + A * 3, t * (0.65 + A * 1.1) * dir, "#ffffff", `rgba(253,230,138,${0.24 + A * 0.52})`, 1.15 + A * 0.45);
+    });
+    ctx.shadowBlur = 0;
+
+    if (playing && Math.random() < (0.3 + A * 0.42)) {
+      const pt = ptOnRect(Math.random(), bx, by, bw, bh, br);
+      fgParts.push({
+        x: pt.x, y: pt.y, vx: (Math.random() - 0.5) * 16, vy: -(12 + Math.random() * (18 + A * 42)),
+        life: 1, r: 1.8 + Math.random() * (1.2 + A), c: Math.random() < 0.5 ? "#ffffff" : (Math.random() < 0.7 ? "#fde68a" : "#fda4af")
+      });
+    }
+  }
+
+  function drawAllTheLoveBar(ctx, w, h, mid, ex, time, playing, state) {
+    const t = playing ? time : 1.6;
+    const A = atlAscSmooth;
+    const dur = Math.max(1, state.durationMs || 230000);
+    const win = getAtlWindow(dur);
+    const zx1 = (win.start / dur) * w;
+    const zx2 = (win.end / dur) * w;
+
+    // Subtle highlighted golden Talkbox Ascension zone on the progress track
+    ctx.save();
+    ctx.strokeStyle = `rgba(254,240,138,${0.34 + A * 0.48})`;
+    ctx.lineWidth = 5;
+    ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 9 + A * 10;
+    ctx.beginPath(); ctx.moveTo(zx1, mid); ctx.lineTo(zx2, mid); ctx.stroke();
+    drawLevantineStar(ctx, zx1, mid, 3.8, t, "#ffffff", "#fde68a", 0.9);
+    ctx.restore();
+
+    // Silky André Troutman Talkbox harmonic waves
+    const waveN = A > 0.2 ? 3 : 2;
+    for (let k = 0; k < waveN; k++) {
+      ctx.beginPath();
+      for (let x = 4; x <= ex; x += 4) {
+        const inZone = x >= zx1 && x <= zx2 ? 1.4 : 1.0;
+        const amp = playing ? (2.8 + A * 3.8 + Math.sin(x * 0.03 - t * 4) * 1.2) * inZone : 0.6;
+        const y = mid + Math.sin(x * (0.09 + k * 0.035) - t * (7.5 + A * 3.2 + k * 2) + k * 2.1) * amp;
+        x === 4 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = k === 0 ? `rgba(251,113,133,${0.65 + A * 0.25})` : (k === 1 ? `rgba(254,240,138,${0.55 + A * 0.4})` : `rgba(255,255,255,${0.7 * A})`);
+      ctx.lineWidth = 1.45 + A * 0.45; ctx.stroke();
+    }
+
+    // Core liquid Kintsugi gold bar
+    const g = ctx.createLinearGradient(4, 0, ex, 0);
+    g.addColorStop(0, "#b45309"); g.addColorStop(0.55, "#fde68a"); g.addColorStop(1, "#ffffff");
+    ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+    ctx.strokeStyle = g; ctx.lineWidth = 3.8 + A * 1.1;
+    ctx.shadowColor = A > 0.4 ? "#ffffff" : "#fbbf24"; ctx.shadowBlur = 13 + A * 12; ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Rotating 8-point Levantine Star playhead tip
+    ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 12 + A * 14;
+    drawLevantineStar(ctx, ex, mid, 6.4 + A * 2.4, t * (2.2 + A * 2.4), "#ffffff", "#fde68a", 1.15 + A * 0.35);
+    ctx.shadowBlur = 0;
+  }
+
+  function drawAllTheLoveCardInner(canvas, time, state) {
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.save(); ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+    const t = state.isPlaying ? time : 1.6;
+    const A = atlAscSmooth;
+    const healPulse = 0.45 + Math.sin(t * 1.6) * 0.22 + A * 0.55;
+
+    if (A > 0.05) {
+      const mg = ctx.createLinearGradient(0, H, 0, 0);
+      mg.addColorStop(0, `rgba(253,230,138,${0.18 * A})`);
+      mg.addColorStop(0.55, `rgba(251,113,133,${0.07 * A})`);
+      mg.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = mg; ctx.fillRect(0, 0, W, H);
+    }
+
+    for (let v = 0; v < atlVeins.length; v++) {
+      const pts = atlVeins[v];
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => { i === 0 ? ctx.moveTo(px * W, py * H) : ctx.lineTo(px * W, py * H); });
+      ctx.strokeStyle = A > 0.45 ? `rgba(255,251,235,${0.42 + A * 0.45})` : `rgba(253,230,138,${0.22 + healPulse * 0.34})`;
+      ctx.lineWidth = 1.5 + A * 1.3; ctx.shadowColor = "#fbbf24"; ctx.shadowBlur = 10 + A * 14; ctx.stroke();
+
+      const u = ((t * (0.28 + A * 0.35) + v * 0.21) % 1);
+      const seg = Math.min(pts.length - 2, Math.floor(u * (pts.length - 1)));
+      const localU = u * (pts.length - 1) - seg;
+      const sx = (pts[seg][0] + (pts[seg + 1][0] - pts[seg][0]) * localU) * W;
+      const sy = (pts[seg][1] + (pts[seg + 1][1] - pts[seg][1]) * localU) * H;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(sx, sy, 2.1 + A * 1.3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawAllTheLoveCoverHalo(canvas, time, state) {
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.save(); ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.44;
+    ctx.clearRect(0, 0, W, H);
+    const t = state.isPlaying ? time : 1.6;
+    const A = atlAscSmooth;
+
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * (0.22 + A * 0.35));
+    ctx.setLineDash([16, 12, 4, 12]);
+    ctx.strokeStyle = `rgba(253,230,138,${0.42 + A * 0.48})`; ctx.lineWidth = 1.25 + A * 0.75;
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]); ctx.restore();
+
+    if (A > 0.08) {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(-t * 0.45);
+      ctx.setLineDash([8, 10]);
+      ctx.strokeStyle = `rgba(255,255,255,${0.65 * A})`; ctx.lineWidth = 1.35;
+      ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 12 * A;
+      ctx.beginPath(); ctx.arc(0, 0, R * 1.09, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.restore();
+    }
+
+    for (let i = 0; i < 4; i++) {
+      const a = t * (0.55 + A * 0.65) + (i * Math.PI) / 2;
+      const sx = cx + Math.cos(a) * R, sy = cy + Math.sin(a) * R;
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.fillStyle = A > 0.4 ? "#ffffff" : (i % 2 === 0 ? "#fef08a" : "#fda4af");
+      ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 10 + A * 12;
+      const sr = 4 + A * 2.8 + Math.sin(t * 4 + i) * 1.3;
+      ctx.beginPath();
+      ctx.moveTo(0, -sr); ctx.quadraticCurveTo(0, 0, sr, 0);
+      ctx.quadraticCurveTo(0, 0, 0, sr); ctx.quadraticCurveTo(0, 0, -sr, 0);
+      ctx.quadraticCurveTo(0, 0, 0, -sr); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawAllTheLoveLyricsBg(canvas, time, state) {
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.save(); ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+    const t = state.isPlaying ? time : 1.6;
+    const A = atlAscSmooth;
+
+    if (A > 0.08) {
+      const lg = ctx.createRadialGradient(W * 0.5, 0, 10, W * 0.5, H * 0.4, W * 0.7);
+      lg.addColorStop(0, `rgba(254,240,138,${0.28 * A})`); lg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    }
+    ctx.globalAlpha = 0.14 + A * 0.25;
+    drawLevantineStar(ctx, W * 0.84, H * 0.5, 92 + A * 16, t * (0.08 + A * 0.08), A > 0.4 ? "#ffffff" : "#fde68a", null, 1.3);
+    drawLevantineStar(ctx, W * 0.84, H * 0.5, 65 + A * 12, -t * 0.08, "#fda4af", null, 1.1);
+    ctx.globalAlpha = 0.22 + A * 0.3;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 8) {
+      const y = H * 0.5 + Math.sin(x * 0.018 - t * (2.8 + A * 2.2)) * (14 + A * 14) * Math.sin((x / W) * Math.PI);
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = A > 0.4 ? "#ffffff" : "#fde68a"; ctx.lineWidth = 1.6 + A; ctx.stroke();
+    ctx.restore();
+  }
+
+  function getAllTheLoveAscensionLevel() {
+    return atlAscSmooth;
+  }
+
   window.CinematicFX = {
     pickCinematicTheme,
     drawBackground,
@@ -2172,6 +2587,10 @@
     drawColorAmericanFlag,
     drawBeatSwitchMarkers,
     getBeatSwitchConfig,
+    drawAllTheLoveCardInner,
+    drawAllTheLoveCoverHalo,
+    drawAllTheLoveLyricsBg,
+    getAllTheLoveAscensionLevel,
     clear,
   };
 })();
