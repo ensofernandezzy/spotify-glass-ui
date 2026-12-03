@@ -514,8 +514,11 @@
             <button id="tabSearch" class="tab" style="padding:7px 4px;font-size:11.5px;">Ara</button>
           </div>
           <div id="searchWrap" class="search-box hidden">
-            <input id="searchInput" type="text" placeholder="Şarkı veya sanatçı yazıp Enter'a bas..." />
-            <button id="searchGoBtn" class="back-btn" style="padding:0 11px;font-size:13px;" title="Ara">🔍</button>
+            <input id="searchInput" type="text" placeholder="Şarkı adı yazıp Enter veya 🔍 bas..." />
+            <button id="searchGoBtn" class="back-btn" style="padding:0 11px;font-size:13px;" title="Şarkı Ara">🔍</button>
+          </div>
+          <div id="localFilterWrap" class="search-box">
+            <input id="localFilterInput" type="text" placeholder="Liste içinde anında filtrele (0 API)..." />
           </div>
           <div id="subbar" class="subbar hidden">
             <button id="backBtn" class="back-btn">← Geri</button>
@@ -769,7 +772,7 @@
       if (res.status === 401) { cachedToken = ""; cachedTokenAt = 0; }
       let retryAfter = 0;
       if (res.status === 429) {
-        retryAfter = Math.max(5, Math.min(120, Number(res.headers.get("Retry-After")) || 15));
+        retryAfter = Math.max(5, Math.min(3600, Number(res.headers.get("Retry-After")) || 20));
         rateLimitUntil = Date.now() + retryAfter * 1000;
       }
       let data = null;
@@ -804,21 +807,77 @@
       return row;
     }
 
-    async function loadLikedTracks() {
-      state.likedLoading = true; renderSide();
-      let r = await spApi("me/tracks?limit=50");
-      if (!r.ok) r = await spApi("me/tracks?limit=20");
-      if (!r.ok) r = await spApi("me/tracks?limit=10");
-      state.likedLoading = false;
+    function fmtWait(sec) {
+      const s = Math.max(1, Math.round(sec || 15));
+      return s >= 60 ? `${Math.ceil(s / 60)} dk` : `${s} sn`;
+    }
+
+    async function loadLikedTracks(append) {
+      if (append) { state.likedLoadingMore = true; } else { state.likedLoading = true; state.likedItems = []; state.likedHasMore = false; }
+      renderSide();
+      const offset = append ? state.likedItems.length : 0;
+      let r = await spApi(`me/tracks?limit=50&offset=${offset}`);
+      if (!r.ok && r.status !== 429) r = await spApi(`me/tracks?limit=20&offset=${offset}`);
+      state.likedLoading = false; state.likedLoadingMore = false;
       if (r.ok && r.data?.items) {
-        state.likedItems = r.data.items.map(x => x.track || x.item || x).filter(Boolean).map(t => ({
+        const mapped = r.data.items.map(x => x.track || x.item || x).filter(Boolean).map(t => ({
           id: t.id, uri: t.uri, name: t.name,
           artists: (t.artists || []).map(a => a.name).join(", "),
           durationMs: t.duration_ms || 0,
           coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || t.album?.images?.[0]?.url || ""
         }));
-      } else {
+        state.likedItems = append ? [...state.likedItems, ...mapped] : mapped;
+        state.likedHasMore = Boolean(r.data.next);
+      } else if (!append) {
         state.likedItems = [];
+      }
+      renderSide();
+    }
+
+    async function loadMorePlaylists() {
+      if (state.plLoadingMore) return;
+      state.plLoadingMore = true; renderSide();
+      const r = await spApi(`me/playlists?limit=50&offset=${state.playlists.length}`);
+      state.plLoadingMore = false;
+      if (r.ok && r.data?.items) {
+        const existing = new Set(state.playlists.map(p => p.id));
+        for (const pl of r.data.items) {
+          if (!pl || !pl.id || existing.has(pl.id)) continue;
+          existing.add(pl.id);
+          const cnt = (pl.items && typeof pl.items.total === "number") ? pl.items.total : (pl.tracks?.total || 0);
+          const cover = pl.images?.[0]?.url || "";
+          state.playlists.push({ id: pl.id, uri: pl.uri, name: pl.name, trackCount: cnt, coverUrl: cover });
+        }
+        state.plHasMore = Boolean(r.data.next);
+      } else {
+        if (r.status === 429) showToast(`Spotify hız limiti (429) — ${fmtWait(r.retryAfter)} bekle.`);
+        else state.plHasMore = false;
+      }
+      renderSide();
+    }
+
+    async function loadMorePlTracks() {
+      if (!state.selectedPl || state.plLoadingMoreTracks) return;
+      state.plLoadingMoreTracks = true; renderSide();
+      const id = encodeURIComponent(state.selectedPl.id);
+      const off = state.plTracks.length;
+      let r = await spApi(`playlists/${id}/items?limit=100&offset=${off}&additional_types=track`);
+      if (!r.ok && r.status !== 429 && r.status !== 403) {
+        r = await spApi(`playlists/${id}/tracks?limit=100&offset=${off}`);
+      }
+      state.plLoadingMoreTracks = false;
+      if (r.ok && r.data?.items) {
+        const mapped = r.data.items.map(e => e && (e.item || e.track)).filter(t => t && t.id && t.uri).map(t => ({
+          id: t.id, uri: t.uri, name: t.name,
+          artists: (t.artists || []).map(a => a.name).join(", "),
+          durationMs: t.duration_ms || 0,
+          coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || t.album?.images?.[0]?.url || ""
+        }));
+        state.plTracks = [...state.plTracks, ...mapped];
+        state.plTracksHasMore = Boolean(r.data.next) && mapped.length > 0;
+      } else {
+        if (r.status === 429) showToast(`Spotify hız limiti (429) — ${fmtWait(r.retryAfter)} bekle.`);
+        else state.plTracksHasMore = false;
       }
       renderSide();
     }
@@ -944,6 +1003,9 @@
       $("tabQueue").classList.toggle("active", state.tab === "queue");
       $("tabSearch").classList.toggle("active", state.tab === "search");
       $("searchWrap").classList.toggle("hidden", state.tab !== "search");
+      const showLocalFilter = state.tab === "playlists" || state.tab === "liked";
+      $("localFilterWrap").classList.toggle("hidden", !showLocalFilter);
+      const fq = (state.localFilter || "").toLowerCase().trim();
       const list = $("sideList");
       list.innerHTML = "";
 
@@ -999,8 +1061,16 @@
         $("subbar").classList.add("hidden");
         if (state.likedLoading) { list.innerHTML = '<div class="empty">Beğenilen şarkılar yükleniyor...</div>'; return; }
         if (!state.likedItems?.length) { list.innerHTML = '<div class="empty">Beğenilen şarkı bulunamadı.</div>'; return; }
-        for (const t of state.likedItems) {
+        const filtered = fq ? state.likedItems.filter(t => `${t.name} ${t.artists}`.toLowerCase().includes(fq)) : state.likedItems;
+        for (const t of filtered) {
           list.appendChild(makeTrackRow(t, () => playOnStandalone({ trackUri: t.uri })));
+        }
+        if (state.likedHasMore && !fq) {
+          const mb = document.createElement("button");
+          mb.className = "tab"; mb.style.marginTop = "4px";
+          mb.textContent = state.likedLoadingMore ? "Yükleniyor..." : `⬇ Daha Fazla Beğenilen Yükle (${state.likedItems.length} yüklü)`;
+          mb.onclick = () => loadLikedTracks(true);
+          list.appendChild(mb);
         }
         return;
       }
@@ -1024,43 +1094,30 @@
       if (state.tab === "search") {
         $("subbar").classList.add("hidden");
         if (state.searchLoading) {
-          list.innerHTML = '<div class="empty">Aranıyor...</div>';
+          list.innerHTML = '<div class="empty">Şarkı aranıyor...</div>';
           return;
         }
         if (state.searchError) {
-          list.innerHTML = `<div class="empty">${state.searchError}</div>`;
-          return;
+          const errDiv = document.createElement("div");
+          errDiv.className = "empty";
+          errDiv.style.padding = "12px 8px";
+          errDiv.textContent = state.searchError;
+          list.appendChild(errDiv);
         }
-        const hasArt = Boolean(state.searchArtists?.length);
         const hasTrk = Boolean(state.searchItems?.length);
-        if (!hasArt && !hasTrk) {
-          list.innerHTML = '<div class="empty">Yukarıya şarkı veya sanatçı adı yaz, tıklayınca direkt buradan çalsın! (+ tuşuyla sıraya ekle)</div>';
+        if (!hasTrk && !state.searchError) {
+          list.innerHTML = '<div class="empty">Şarkı adı yazıp <strong>Enter</strong> veya <strong>🔍</strong> bas — sadece şarkı arar, hız limitine takılmaz!</div>';
           return;
         }
-        if (hasArt) {
-          const h = document.createElement("div"); h.className = "sec-hdr"; h.textContent = "Sanatçılar";
-          list.appendChild(h);
-          for (const ar of state.searchArtists) {
-            const row = document.createElement("div");
-            row.className = "item";
-            row.innerHTML = `<img class="thumb" style="border-radius:50%;" src="${ar.coverUrl || ""}"/><div class="meta"><div class="iname"></div><div class="isub">Sanatçı • Albümlerini gör</div></div>`;
-            row.querySelector(".iname").textContent = ar.name;
-            row.onclick = () => openArtistView(ar.name, ar.id);
-            list.appendChild(row);
-          }
-        }
-        if (hasTrk) {
-          if (hasArt) { const h2 = document.createElement("div"); h2.className = "sec-hdr"; h2.textContent = "Şarkılar"; list.appendChild(h2); }
-          for (const t of state.searchItems) {
-            list.appendChild(makeTrackRow(t, () => playOnStandalone({ trackUri: t.uri })));
-          }
+        for (const t of state.searchItems) {
+          list.appendChild(makeTrackRow(t, () => playOnStandalone({ trackUri: t.uri })));
         }
         return;
       }
 
       if (state.selectedPl) {
         $("subbar").classList.remove("hidden");
-        $("plTitle").textContent = state.selectedPl.name;
+        $("plTitle").textContent = `${state.selectedPl.name} (${state.plTracks.length}${state.selectedPl.trackCount ? "/" + state.selectedPl.trackCount : ""})`;
         if (state.plLoading) { list.innerHTML = '<div class="empty">Şarkılar yükleniyor...</div>'; return; }
         if (!state.plTracks.length) {
           const d = document.createElement("div"); d.className = "empty";
@@ -1069,13 +1126,22 @@
           b.onclick = () => playOnStandalone({ contextUri: state.selectedPl.uri });
           d.appendChild(b); list.appendChild(d); return;
         }
-        for (const t of state.plTracks) {
+        const filteredTr = fq ? state.plTracks.filter(t => `${t.name} ${t.artists}`.toLowerCase().includes(fq)) : state.plTracks;
+        for (const t of filteredTr) {
           list.appendChild(makeTrackRow(t, () => playOnStandalone({ contextUri: state.selectedPl.uri, offsetUri: t.uri })));
+        }
+        if (state.plTracksHasMore && !fq) {
+          const mb = document.createElement("button");
+          mb.className = "tab active"; mb.style.marginTop = "4px";
+          mb.textContent = state.plLoadingMoreTracks ? "Devamı yükleniyor..." : `⬇ Devamını Yükle (${state.plTracks.length} / ${state.selectedPl.trackCount || "?"})`;
+          mb.onclick = loadMorePlTracks;
+          list.appendChild(mb);
         }
       } else {
         $("subbar").classList.add("hidden");
         if (!state.playlists.length) { list.innerHTML = '<div class="empty">Playlistler yükleniyor...</div>'; return; }
-        for (const pl of state.playlists) {
+        const filteredPl = fq ? state.playlists.filter(p => (p.name || "").toLowerCase().includes(fq)) : state.playlists;
+        for (const pl of filteredPl) {
           const row = document.createElement("div");
           row.className = "item";
           row.innerHTML = `<img class="thumb" src="${pl.coverUrl}"/><div class="meta"><div class="iname"></div><div class="isub"></div></div><button class="iplay" title="Direkt Çal">▶</button>`;
@@ -1083,11 +1149,22 @@
           row.querySelector(".isub").textContent = `${pl.trackCount} şarkı`;
           row.querySelector(".iplay").onclick = (e) => { e.stopPropagation(); playOnStandalone({ contextUri: pl.uri }); };
           row.onclick = async () => {
-            state.selectedPl = pl; state.plLoading = true; state.plTracks = []; renderSide();
+            state.selectedPl = pl; state.plLoading = true; state.plTracks = []; state.plTracksHasMore = false;
+            state.localFilter = ""; $("localFilterInput").value = "";
+            renderSide();
             const r = await fetch(`/api/playlist/${encodeURIComponent(pl.id)}`).then(x => x.json());
-            state.plLoading = false; state.plRestricted = Boolean(r.restricted); state.plTracks = r.items || []; renderSide();
+            state.plLoading = false; state.plRestricted = Boolean(r.restricted); state.plTracks = r.items || [];
+            state.plTracksHasMore = !state.plRestricted && (state.plTracks.length >= 100 || (pl.trackCount > state.plTracks.length && state.plTracks.length > 0));
+            renderSide();
           };
           list.appendChild(row);
+        }
+        if (state.plHasMore && !fq) {
+          const mb = document.createElement("button");
+          mb.className = "tab active"; mb.style.marginTop = "4px";
+          mb.textContent = state.plLoadingMore ? "Yükleniyor..." : `⬇ Daha Fazla Playlist Yükle (${state.playlists.length} yüklü)`;
+          mb.onclick = loadMorePlaylists;
+          list.appendChild(mb);
         }
       }
     }
@@ -1779,29 +1856,39 @@
     $("artistTxt").onclick = () => {
       if (state.trackMeta.primaryArtist) openArtistView(state.trackMeta.primaryArtist, state.trackMeta.primaryArtistId);
     };
-    $("tabPl").onclick = () => { state.tab = "playlists"; renderSide(); };
-    $("tabLiked").onclick = () => { state.tab = "liked"; loadLikedTracks(); };
+    $("tabPl").onclick = () => { state.tab = "playlists"; state.localFilter = ""; $("localFilterInput").value = ""; renderSide(); };
+    $("tabLiked").onclick = () => { state.tab = "liked"; state.localFilter = ""; $("localFilterInput").value = ""; loadLikedTracks(false); };
     $("tabQueue").onclick = () => { state.tab = "queue"; loadQueue(); };
     $("tabSearch").onclick = () => { state.tab = "search"; renderSide(); $("searchInput").focus(); };
+    $("localFilterInput").oninput = (e) => { state.localFilter = e.target.value || ""; renderSide(); };
     $("backBtn").onclick = () => {
       if (state.tab === "artist" && state.artistView) {
         if (state.artistView.selectedAlbum) { state.artistView.selectedAlbum = null; renderSide(); return; }
         state.tab = "playlists"; renderSide(); return;
       }
-      state.selectedPl = null; renderSide();
+      state.selectedPl = null; state.localFilter = ""; $("localFilterInput").value = ""; renderSide();
     };
     let searchSeq = 0;
+    function findLocalTracks(q) {
+      const ql = q.toLowerCase();
+      const seen = new Set();
+      const pool = [...(state.plTracks || []), ...(state.likedItems || [])];
+      return pool.filter(t => {
+        if (!t || !t.id || seen.has(t.id)) return false;
+        if (!`${t.name} ${t.artists}`.toLowerCase().includes(ql)) return false;
+        seen.add(t.id); return true;
+      }).slice(0, 10);
+    }
     async function runSearch(rawQ) {
       const q = (rawQ || "").trim();
       const seq = ++searchSeq;
       if (!q) {
-        state.searchLoading = false; state.searchError = ""; state.searchItems = []; state.searchArtists = [];
+        state.searchLoading = false; state.searchError = ""; state.searchItems = [];
         renderSide(); return;
       }
       const cacheKey = q.toLowerCase();
       if (searchCache.has(cacheKey)) {
-        const c = searchCache.get(cacheKey);
-        state.searchItems = c.items; state.searchArtists = c.artists;
+        state.searchItems = searchCache.get(cacheKey);
         state.searchLoading = false; state.searchError = "";
         renderSide(); return;
       }
@@ -1809,36 +1896,30 @@
       renderSide();
       try {
         const mkt = state.userCountry ? `&market=${encodeURIComponent(state.userCountry)}` : "";
-        let r = await spApi(`search?q=${encodeURIComponent(q)}&type=track,artist&limit=10${mkt}`);
+        let r = await spApi(`search?q=${encodeURIComponent(q)}&type=track&limit=10${mkt}`);
         if (!r.ok && r.status !== 429) r = await spApi(`search?q=${encodeURIComponent(q)}&type=track&limit=5`);
         if (seq !== searchSeq) return;
         if (!r.ok) {
-          state.searchItems = []; state.searchArtists = []; state.searchLoading = false;
+          const localHits = findLocalTracks(q);
+          state.searchItems = localHits; state.searchLoading = false;
           state.searchError = r.status === 429
-            ? `Spotify hız limiti (429) — ${r.retryAfter || 15} sn bekleyip 🔍 veya Enter'a bas.`
+            ? (localHits.length
+                ? `Spotify hız limiti (429 — ${fmtWait(r.retryAfter)}). Şimdilik kendi listelerindeki eşleşmeler gösteriliyor:`
+                : `Spotify hız limiti (429) — ${fmtWait(r.retryAfter)} bekleyip tekrar dene.`)
             : `Spotify arama hatası (${r.status}${r.errMsg ? ": " + r.errMsg : ""})`;
           renderSide();
           return;
         }
         const tracks = r.data?.tracks?.items || [];
-        const artists = (r.data?.artists?.items || []).slice(0, 3);
         state.searchItems = tracks.map(t => ({
           id: t.id, uri: t.uri, name: t.name,
           artists: (t.artists || []).map(a => a.name).join(", "),
           durationMs: t.duration_ms || 0,
           coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || t.album?.images?.[0]?.url || ""
         }));
-        state.searchArtists = artists.map(a => ({
-          id: a.id, name: a.name,
-          coverUrl: a.images?.[a.images.length - 1]?.url || a.images?.[0]?.url || ""
-        }));
-        if (state.searchItems.length || state.searchArtists.length) {
-          searchCache.set(cacheKey, { items: state.searchItems, artists: state.searchArtists });
-        }
+        if (state.searchItems.length) searchCache.set(cacheKey, state.searchItems);
         state.searchLoading = false;
-        if (!state.searchItems.length && !state.searchArtists.length) {
-          state.searchError = `"${q}" için sonuç bulunamadı.`;
-        }
+        if (!state.searchItems.length) state.searchError = `"${q}" için şarkı bulunamadı.`;
       } catch {
         if (seq !== searchSeq) return;
         state.searchLoading = false;
@@ -1846,16 +1927,12 @@
       }
       renderSide();
     }
-    $("searchGoBtn").onclick = () => { clearTimeout(searchTimer); runSearch($("searchInput").value); };
+    $("searchGoBtn").onclick = () => runSearch($("searchInput").value);
     $("searchInput").oninput = (e) => {
-      clearTimeout(searchTimer);
-      const q = e.target.value;
-      if (!q.trim()) { runSearch(""); return; }
-      if (q.trim().length < 2) return;
-      searchTimer = setTimeout(() => runSearch(q), 950);
+      if (!e.target.value.trim()) runSearch("");
     };
     $("searchInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { clearTimeout(searchTimer); runSearch($("searchInput").value); }
+      if (e.key === "Enter") runSearch($("searchInput").value);
     });
 
     // Scrubbing
@@ -1953,6 +2030,7 @@
         $("sideList").innerHTML = '<div class="empty">Spotify yetki vermedi (403). Bu hesabın e-postası Spotify Developer → User Management listesinde ekli olmalı.</div>';
       } else {
         state.playlists = pls.items || [];
+        state.plHasMore = state.playlists.length >= 50;
         renderSide();
       }
       requestAnimationFrame(loop);
