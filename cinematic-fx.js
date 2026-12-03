@@ -24,6 +24,61 @@
 
   // Pre-rendered 50-star monochrome American Flag texture for 3D cloth-shaded waving
   let flagTexture = null;
+  let colorFlagTexture = null;
+  function getColorFlagTexture() {
+    if (colorFlagTexture) return colorFlagTexture;
+    const c = document.createElement("canvas");
+    c.width = 520; c.height = 280;
+    const ctx = c.getContext("2d"), W = 520, H = 280, sh = H / 13;
+    for (let i = 0; i < 13; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "#c81e2b" : "#f1f5f9";
+      ctx.fillRect(0, i * sh, W, sh + 0.6);
+    }
+    const cw = W * 0.42, ch = sh * 7;
+    ctx.fillStyle = "#162d6e";
+    ctx.fillRect(0, 0, cw, ch);
+    for (let r = 0; r < 9; r++) {
+      const cols = r % 2 === 0 ? 6 : 5, y = (r + 0.78) * (ch / 9.5);
+      for (let col = 0; col < cols; col++) {
+        const x = (r % 2 === 0 ? col + 0.55 : col + 1.05) * (cw / 6.1);
+        drawFiveStar(ctx, x, y, 4.6, "#ffffff", 0);
+      }
+    }
+    colorFlagTexture = c;
+    return c;
+  }
+
+  function drawColorAmericanFlag(canvas, time, playing) {
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    const src = getColorFlagTexture();
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+    const slices = 90, sSrcW = src.width / slices, sDstW = (W + 20) / slices;
+    const tw = playing ? time * 2.2 : 1.0;
+    const fadePulse = 0.58 + Math.sin(playing ? time * 0.9 : 0.6) * 0.14;
+    for (let i = 0; i < slices; i++) {
+      const u = i / slices, env = 0.25 + u * 0.75, ph = u * 7.5 - tw;
+      const yOff = (Math.sin(ph) * 8.5 + Math.sin(u * 14 - tw * 1.55) * 2.4) * env;
+      const slope = (Math.cos(ph) * 0.72 + Math.cos(u * 14 - tw * 1.55) * 0.28) * env;
+      const dx = -10 + i * sDstW, dy = -12 + yOff, dh = H + 24;
+      ctx.globalAlpha = fadePulse;
+      ctx.drawImage(src, i * sSrcW, 0, sSrcW + 0.8, src.height, dx, dy, sDstW + 0.8, dh);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = slope > 0 ? `rgba(255,255,255,${slope * 0.16})` : `rgba(0,0,0,${-slope * 0.34})`;
+      ctx.fillRect(dx, dy, sDstW + 0.8, dh);
+    }
+    ctx.restore();
+  }
   function getFlagTexture() {
     if (flagTexture) return flagTexture;
     const c = document.createElement("canvas");
@@ -1062,6 +1117,7 @@
     drawBackground,
     drawForeground,
     drawSpecialBar,
+    drawColorAmericanFlag,
     clear,
   };
 })();
