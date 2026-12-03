@@ -126,10 +126,94 @@
       border:1px solid rgba(255,255,255,.22); background:var(--accent); color:#09090b;
       padding:3px 9px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;
     }
+    .bs-banner {
+      position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:25;
+      padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; letter-spacing:.06em;
+      background:rgba(12,14,22,.82); border:1px solid rgba(255,255,255,.28); color:#fff;
+      box-shadow:0 0 22px var(--accent); backdrop-filter:blur(12px); pointer-events:none;
+      transition:opacity .25s ease;
+    }
+    .sec-hdr {
+      font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.07em;
+      color:rgba(255,255,255,.48); padding:6px 4px 2px;
+    }
+    .iqueue {
+      width:26px; height:26px; border-radius:50%; border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.06); color:rgba(255,255,255,.85); font-size:15px; line-height:1;
+      display:inline-flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;
+      transition:all .14s;
+    }
+    .iqueue:hover { background:rgba(255,255,255,.2); color:#fff; border-color:rgba(255,255,255,.35); }
+    @media (max-width: 720px) {
+      .side { display:none !important; }
+      .content { padding:6px 12px 12px; }
+      .player-card { padding:14px 16px; gap:8px; }
+      .cover-wrap { width:112px; height:112px; margin-right:6px !important; }
+      .vinyl-disc { display:none; }
+      .title { font-size:18px; }
+      .artist { font-size:13px; }
+      .vol-wrap input.vol { width:64px; }
+    }
+
+    /* === ENESIFY ROOM MODULE CSS START === */
+    .room-pop {
+      position:fixed; top:44px; right:18px; z-index:80; width:292px;
+      border-radius:18px; padding:14px 15px; display:flex; flex-direction:column; gap:10px;
+      background:rgba(13,15,24,.92); border:1px solid rgba(255,255,255,.16);
+      box-shadow:0 22px 54px rgba(0,0,0,.68); backdrop-filter:blur(26px);
+    }
+    .room-hdr { display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:750; }
+    .room-in {
+      width:100%; padding:7px 10px; border-radius:9px; border:1px solid rgba(255,255,255,.15);
+      background:rgba(255,255,255,.07); color:#fff; font-size:12px; outline:none; user-select:text;
+    }
+    .room-row { display:flex; gap:6px; align-items:center; }
+    .room-btn {
+      border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.09); color:#fff;
+      padding:7px 11px; border-radius:9px; font-size:12px; font-weight:650; cursor:pointer;
+      transition:all .15s;
+    }
+    .room-btn:hover { background:rgba(255,255,255,.18); }
+    .room-btn.pri { background:#1ed760; color:#051409; border-color:#1ed760; font-weight:750; }
+    .room-btn.danger { background:rgba(239,68,68,.18); color:#fca5a5; border-color:rgba(239,68,68,.35); }
+    .room-code-box {
+      display:flex; justify-content:space-between; align-items:center; padding:7px 10px; border-radius:10px;
+      background:rgba(255,255,255,.07); border:1px dashed rgba(255,255,255,.22); font-family:monospace; font-size:14px; font-weight:800; letter-spacing:.08em;
+    }
+    .room-members { display:flex; flex-wrap:wrap; gap:5px; }
+    .room-chip {
+      font-size:11px; font-weight:600; padding:3px 8px; border-radius:99px;
+      background:rgba(255,255,255,.09); border:1px solid rgba(255,255,255,.14);
+    }
+    .react-row { display:flex; justify-content:space-between; gap:4px; }
+    .react-btn {
+      flex:1; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.06);
+      border-radius:10px; padding:6px 0; font-size:16px; cursor:pointer; transition:transform .12s, background .12s;
+    }
+    .react-btn:hover { background:rgba(255,255,255,.16); transform:scale(1.1); }
+    .react-layer { position:fixed; inset:0; pointer-events:none; z-index:90; overflow:hidden; }
+    @keyframes floatUpReact {
+      0%   { opacity:0; transform:translateY(20px) scale(.65); }
+      15%  { opacity:1; transform:translateY(-10px) scale(1.12); }
+      100% { opacity:0; transform:translateY(-240px) scale(.95); }
+    }
+    .float-react {
+      position:absolute; bottom:56px; display:flex; flex-direction:column; align-items:center; gap:2px;
+      animation:floatUpReact 2.6s cubic-bezier(.2,.8,.2,1) forwards;
+      filter:drop-shadow(0 6px 14px rgba(0,0,0,.65));
+    }
+    .float-react-e { font-size:30px; line-height:1; }
+    .float-react-n {
+      font-size:10px; font-weight:700; padding:2px 7px; border-radius:99px;
+      background:rgba(10,12,20,.82); border:1px solid rgba(255,255,255,.2); color:#fff;
+    }
+    /* === ENESIFY ROOM MODULE CSS END === */
 
     .info { flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
     .title { font-size:23px; font-weight:750; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .artist { font-size:15px; color:rgba(255,255,255,.78); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .artist { font-size:15px; color:rgba(255,255,255,.78); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:color .15s; }
+    .artist.clickable { cursor:pointer; }
+    .artist.clickable:hover { color:#fff; text-decoration:underline; text-underline-offset:3px; }
     .album { font-size:12px; color:rgba(255,255,255,.48); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .pills { display:flex; gap:8px; margin-top:4px; }
     .pill {
@@ -265,6 +349,7 @@
         <span id="sdkStatus">Bağlanıyor...</span>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
+        <button id="roomBtn" class="top-btn hidden" title="Enesify Oda — Arkadaşlarla Aynı Anda Dinle">👥 Oda</button>
         <button id="vizBtn" class="top-btn hidden" title="Canlı Ritmik Visualizer + Bass Nabzı (Aç/Kapat)">📊 Visualizer</button>
         <button id="cinemaBtn" class="top-btn hidden" title="Sinema / Tam Ekran Vibe Modu (F)">🎬 Sinema</button>
         <button id="logoutBtn" class="top-btn hidden">Çıkış Yap</button>
@@ -284,6 +369,7 @@
         <div id="fxWrap" class="fx-wrap">
           <canvas id="borderCv" class="border-cv"></canvas>
           <div class="glass player-card" style="overflow:hidden;">
+            <div id="bsBanner" class="bs-banner hidden">⚡ BEAT SWITCH</div>
             <div id="plasticSheen" class="hidden" style="position:absolute;inset:0;pointer-events:none;opacity:.2;background:linear-gradient(128deg,transparent 22%,rgba(255,255,255,.55) 26%,transparent 31%,transparent 64%,rgba(255,255,255,.4) 68%,transparent 74%);"></div>
             <div id="upperBox" class="upper">
               <div class="cover-wrap">
@@ -358,11 +444,13 @@
           </div>
         </div>
 
-        <!-- RIGHT PANEL: PLAYLISTS + SEARCH -->
+        <!-- RIGHT PANEL: PLAYLISTS + LIKED + QUEUE + SEARCH + ARTIST -->
         <div class="glass side">
           <div class="tabs">
-            <button id="tabPl" class="tab active">Playlistler</button>
-            <button id="tabSearch" class="tab">Şarkı Ara</button>
+            <button id="tabPl" class="tab active" style="padding:7px 4px;font-size:11.5px;">Playlist</button>
+            <button id="tabLiked" class="tab" style="padding:7px 4px;font-size:11.5px;">Beğenilen</button>
+            <button id="tabQueue" class="tab" style="padding:7px 4px;font-size:11.5px;">Sıra</button>
+            <button id="tabSearch" class="tab" style="padding:7px 4px;font-size:11.5px;">Ara</button>
           </div>
           <div id="searchWrap" class="search-box hidden">
             <input id="searchInput" type="text" placeholder="Şarkı veya sanatçı ara (ör. Unshaken, Metallica)..." />
@@ -379,6 +467,50 @@
       <span id="toastTxt"></span>
       <button id="toastDlBtn" class="toast-dl hidden">⬇ PNG İndir</button>
     </div>
+
+    <!-- === ENESIFY ROOM MODULE HTML START === -->
+    <div id="reactLayer" class="react-layer"></div>
+    <div id="roomPop" class="room-pop hidden">
+      <div class="room-hdr">
+        <span>👥 Enesify Oda (Canlı Senkron)</span>
+        <button id="roomCloseBtn" class="room-btn" style="padding:2px 7px;font-size:11px;">✕</button>
+      </div>
+      <div id="roomStatusTxt" style="font-size:11px;color:rgba(255,255,255,.58);">Arkadaşlarla aynı saniyede aynı şarkıyı dinle.</div>
+
+      <div id="roomSetup">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <input id="roomNickIn" class="room-in" maxlength="16" placeholder="Takma adın (ör. Enes)" />
+          <button id="roomCreateBtn" class="room-btn pri" style="width:100%;">✦ Yeni Oda Kur</button>
+          <div style="text-align:center;font-size:11px;color:rgba(255,255,255,.42);">— veya mevcut odaya katıl —</div>
+          <div class="room-row">
+            <input id="roomCodeIn" class="room-in" maxlength="12" placeholder="Oda kodu (ENES-1234)" style="text-transform:uppercase;" />
+            <button id="roomJoinBtn" class="room-btn">Katıl</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="roomActive" class="hidden" style="display:flex;flex-direction:column;gap:9px;">
+        <div class="room-code-box">
+          <span id="roomCodeLbl">ENES-0000</span>
+          <button id="roomCopyBtn" class="room-btn" style="padding:3px 8px;font-size:11px;">Kopyala</button>
+        </div>
+        <div id="roomMembers" class="room-members"></div>
+        <label id="roomAllowWrap" class="hidden" style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:rgba(255,255,255,.78);cursor:pointer;">
+          <input id="roomAllowAll" type="checkbox" />
+          Herkes şarkı değiştirebilsin
+        </label>
+        <div class="react-row">
+          <button class="react-btn" data-e="🔥">🔥</button>
+          <button class="react-btn" data-e="💀">💀</button>
+          <button class="react-btn" data-e="🦅">🦅</button>
+          <button class="react-btn" data-e="💜">💜</button>
+          <button class="react-btn" data-e="⚡">⚡</button>
+          <button class="react-btn" data-e="😭">😭</button>
+        </div>
+        <button id="roomLeaveBtn" class="room-btn danger" style="width:100%;">Odadan Ayrıl</button>
+      </div>
+    </div>
+    <!-- === ENESIFY ROOM MODULE HTML END === -->
   </div>
 
   <script src="/border-fx.js"></script>
@@ -515,27 +647,214 @@
       });
     }
 
+    async function spApi(path, opts = {}) {
+      const tok = await fetch("/api/token").then(r => r.json());
+      if (!tok || !tok.accessToken) return { ok: false, status: 401, data: null };
+      const res = await fetch(`https://api.spotify.com/v1/${path}`, {
+        ...opts,
+        headers: { Authorization: `Bearer ${tok.accessToken}`, ...(opts.headers || {}) },
+      });
+      let data = null;
+      try { data = await res.json(); } catch {}
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    async function addToQueue(uri, name) {
+      if (!uri) return;
+      const q = `uri=${encodeURIComponent(uri)}${deviceId ? "&device_id=" + encodeURIComponent(deviceId) : ""}`;
+      let r = await spApi(`me/player/queue?${q}`, { method: "POST" });
+      if (!r.ok && r.status === 404 && deviceId) {
+        r = await spApi(`me/player/queue?uri=${encodeURIComponent(uri)}`, { method: "POST" });
+      }
+      if (r.ok) {
+        showToast(`➕ Sıraya eklendi: ${name || "Şarkı"}`);
+        if (state.tab === "queue") setTimeout(loadQueue, 450);
+      } else {
+        showToast("Sıraya eklenemedi (önce bir şarkı çalıyor olmalı).");
+      }
+    }
+
+    function makeTrackRow(t, onPlay) {
+      const row = document.createElement("div");
+      row.className = "item";
+      row.innerHTML = `<img class="thumb" src="${t.coverUrl || ""}"/><div class="meta"><div class="iname"></div><div class="isub"></div></div><button class="iqueue" title="Sıraya Ekle">+</button><button class="iplay" title="Çal">▶</button>`;
+      row.querySelector(".iname").textContent = t.name;
+      row.querySelector(".isub").textContent = `${t.artists || ""}${t.durationMs ? " • " + fmt(t.durationMs) : ""}`;
+      row.querySelector(".iqueue").onclick = (e) => { e.stopPropagation(); addToQueue(t.uri, t.name); };
+      row.onclick = onPlay;
+      return row;
+    }
+
+    async function loadLikedTracks() {
+      state.likedLoading = true; renderSide();
+      const r = await spApi("me/tracks?limit=50");
+      state.likedLoading = false;
+      if (r.ok && r.data?.items) {
+        state.likedItems = r.data.items.map(x => x.track).filter(Boolean).map(t => ({
+          id: t.id, uri: t.uri, name: t.name,
+          artists: (t.artists || []).map(a => a.name).join(", "),
+          durationMs: t.duration_ms || 0,
+          coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || t.album?.images?.[0]?.url || ""
+        }));
+      } else {
+        state.likedItems = [];
+      }
+      renderSide();
+    }
+
+    async function loadQueue() {
+      state.queueLoading = true; renderSide();
+      const r = await spApi("me/player/queue");
+      state.queueLoading = false;
+      if (r.ok && r.data) {
+        state.queueItems = (r.data.queue || []).slice(0, 35).map(t => ({
+          id: t.id, uri: t.uri, name: t.name,
+          artists: (t.artists || []).map(a => a.name).join(", "),
+          durationMs: t.duration_ms || 0,
+          coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || t.album?.images?.[0]?.url || ""
+        }));
+      } else {
+        state.queueItems = [];
+      }
+      renderSide();
+    }
+
+    async function openArtistView(artistName, artistId) {
+      if (!artistName) return;
+      if (state.cinemaMode) setCinemaMode(false);
+      state.artistView = { name: artistName, id: artistId || null, loading: true, topTracks: [], albums: [], selectedAlbum: null, albumTracks: [] };
+      state.tab = "artist";
+      renderSide();
+      let id = artistId;
+      if (!id) {
+        const sr = await spApi(`search?q=${encodeURIComponent(artistName)}&type=artist&limit=1`);
+        id = sr.data?.artists?.items?.[0]?.id || null;
+      }
+      if (!id) { state.artistView.loading = false; renderSide(); return; }
+      state.artistView.id = id;
+      const [topR, albR] = await Promise.all([
+        spApi(`artists/${encodeURIComponent(id)}/top-tracks`),
+        spApi(`artists/${encodeURIComponent(id)}/albums?include_groups=album,single&limit=35`)
+      ]);
+      state.artistView.topTracks = (topR.data?.tracks || []).slice(0, 6).map(t => ({
+        id: t.id, uri: t.uri, name: t.name,
+        artists: (t.artists || []).map(a => a.name).join(", "),
+        durationMs: t.duration_ms || 0,
+        coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || ""
+      }));
+      const seen = new Set();
+      state.artistView.albums = (albR.data?.items || []).filter(al => {
+        const key = (al.name || "").toLowerCase().replace(/\s*\(.*?\)\s*/g, "").trim();
+        if (seen.has(key)) return false;
+        seen.add(key); return true;
+      }).map(al => ({
+        id: al.id, uri: al.uri, name: al.name,
+        year: (al.release_date || "").slice(0, 4),
+        total: al.total_tracks || 0,
+        type: al.album_type === "single" ? "Single" : "Albüm",
+        coverUrl: al.images?.[al.images.length - 1]?.url || al.images?.[0]?.url || ""
+      }));
+      state.artistView.loading = false;
+      renderSide();
+    }
+
     function renderSide() {
       $("tabPl").classList.toggle("active", state.tab === "playlists");
+      $("tabLiked").classList.toggle("active", state.tab === "liked");
+      $("tabQueue").classList.toggle("active", state.tab === "queue");
       $("tabSearch").classList.toggle("active", state.tab === "search");
       $("searchWrap").classList.toggle("hidden", state.tab !== "search");
       const list = $("sideList");
       list.innerHTML = "";
 
+      if (state.tab === "artist" && state.artistView) {
+        const av = state.artistView;
+        $("subbar").classList.remove("hidden");
+        $("plTitle").textContent = av.selectedAlbum ? `${av.selectedAlbum.name} (${av.selectedAlbum.year})` : `🎤 ${av.name}`;
+        if (av.loading) { list.innerHTML = '<div class="empty">Sanatçı albümleri yükleniyor...</div>'; return; }
+        if (av.selectedAlbum) {
+          const playAlbBtn = document.createElement("button");
+          playAlbBtn.className = "tab active";
+          playAlbBtn.style.marginBottom = "4px";
+          playAlbBtn.textContent = `▶ Tüm Albümü Çal (${av.albumTracks.length} şarkı)`;
+          playAlbBtn.onclick = () => playOnStandalone({ contextUri: av.selectedAlbum.uri });
+          list.appendChild(playAlbBtn);
+          for (const t of av.albumTracks) {
+            list.appendChild(makeTrackRow(t, () => playOnStandalone({ contextUri: av.selectedAlbum.uri, offsetUri: t.uri })));
+          }
+          return;
+        }
+        if (av.topTracks.length) {
+          const h = document.createElement("div"); h.className = "sec-hdr"; h.textContent = "En Popüler Şarkılar";
+          list.appendChild(h);
+          for (const t of av.topTracks) {
+            list.appendChild(makeTrackRow(t, () => playOnStandalone({ trackUri: t.uri })));
+          }
+        }
+        if (av.albums.length) {
+          const h2 = document.createElement("div"); h2.className = "sec-hdr"; h2.textContent = `Albümler & Single'lar (${av.albums.length})`;
+          list.appendChild(h2);
+          for (const al of av.albums) {
+            const row = document.createElement("div");
+            row.className = "item";
+            row.innerHTML = `<img class="thumb" src="${al.coverUrl}"/><div class="meta"><div class="iname"></div><div class="isub"></div></div><button class="iplay" title="Albümü Çal">▶</button>`;
+            row.querySelector(".iname").textContent = al.name;
+            row.querySelector(".isub").textContent = `${al.year} • ${al.type} • ${al.total} şarkı`;
+            row.querySelector(".iplay").onclick = (e) => { e.stopPropagation(); playOnStandalone({ contextUri: al.uri }); };
+            row.onclick = async () => {
+              av.selectedAlbum = al; av.albumTracks = []; av.loading = true; renderSide();
+              const tr = await spApi(`albums/${encodeURIComponent(al.id)}/tracks?limit=50`);
+              av.loading = false;
+              av.albumTracks = (tr.data?.items || []).map(t => ({
+                id: t.id, uri: t.uri, name: t.name,
+                artists: (t.artists || []).map(a => a.name).join(", "),
+                durationMs: t.duration_ms || 0,
+                coverUrl: al.coverUrl
+              }));
+              renderSide();
+            };
+            list.appendChild(row);
+          }
+        } else if (!av.topTracks.length) {
+          list.innerHTML = '<div class="empty">Sanatçı verisi alınamadı.</div>';
+        }
+        return;
+      }
+
+      if (state.tab === "liked") {
+        $("subbar").classList.add("hidden");
+        if (state.likedLoading) { list.innerHTML = '<div class="empty">Beğenilen şarkılar yükleniyor...</div>'; return; }
+        if (!state.likedItems?.length) { list.innerHTML = '<div class="empty">Beğenilen şarkı bulunamadı.</div>'; return; }
+        for (const t of state.likedItems) {
+          list.appendChild(makeTrackRow(t, () => playOnStandalone({ trackUri: t.uri })));
+        }
+        return;
+      }
+
+      if (state.tab === "queue") {
+        $("subbar").classList.add("hidden");
+        const ref = document.createElement("button");
+        ref.className = "tab";
+        ref.style.marginBottom = "4px";
+        ref.textContent = "↻ Sırayı Yenile";
+        ref.onclick = loadQueue;
+        list.appendChild(ref);
+        if (state.queueLoading) { const d = document.createElement("div"); d.className = "empty"; d.textContent = "Sıra yükleniyor..."; list.appendChild(d); return; }
+        if (!state.queueItems?.length) { const d = document.createElement("div"); d.className = "empty"; d.textContent = "Sırada şarkı yok — herhangi bir şarkının yanındaki + tuşuyla ekleyebilirsin!"; list.appendChild(d); return; }
+        for (const t of state.queueItems) {
+          list.appendChild(makeTrackRow(t, () => playOnStandalone({ trackUri: t.uri })));
+        }
+        return;
+      }
+
       if (state.tab === "search") {
         $("subbar").classList.add("hidden");
         if (!state.searchItems.length) {
-          list.innerHTML = '<div class="empty">Yukarıya şarkı veya sanatçı adı yaz, tıklayınca Spotify açmadan direkt buradan çalsın!</div>';
+          list.innerHTML = '<div class="empty">Yukarıya şarkı veya sanatçı adı yaz, tıklayınca direkt buradan çalsın! (+ tuşuyla sıraya ekle)</div>';
           return;
         }
         for (const t of state.searchItems) {
-          const row = document.createElement("div");
-          row.className = "item";
-          row.innerHTML = `<img class="thumb" src="${t.coverUrl}"/><div class="meta"><div class="iname"></div><div class="isub"></div></div><button class="iplay">▶</button>`;
-          row.querySelector(".iname").textContent = t.name;
-          row.querySelector(".isub").textContent = `${t.artists} • ${fmt(t.durationMs)}`;
-          row.onclick = () => playOnStandalone({ trackUri: t.uri });
-          list.appendChild(row);
+          list.appendChild(makeTrackRow(t, () => playOnStandalone({ trackUri: t.uri })));
         }
         return;
       }
@@ -552,13 +871,7 @@
           d.appendChild(b); list.appendChild(d); return;
         }
         for (const t of state.plTracks) {
-          const row = document.createElement("div");
-          row.className = "item";
-          row.innerHTML = `<img class="thumb" src="${t.coverUrl}"/><div class="meta"><div class="iname"></div><div class="isub"></div></div><button class="iplay">▶</button>`;
-          row.querySelector(".iname").textContent = t.name;
-          row.querySelector(".isub").textContent = `${t.artists} • ${fmt(t.durationMs)}`;
-          row.onclick = () => playOnStandalone({ contextUri: state.selectedPl.uri, offsetUri: t.uri });
-          list.appendChild(row);
+          list.appendChild(makeTrackRow(t, () => playOnStandalone({ contextUri: state.selectedPl.uri, offsetUri: t.uri })));
         }
       } else {
         $("subbar").classList.add("hidden");
@@ -662,14 +975,19 @@
       $("stage").classList.remove("no-track");
       $("stage").classList.toggle("paused", !state.isPlaying);
       updateShuffleRepeatUI();
+      if (window.__enesifyRoomNotify) window.__enesifyRoomNotify();
 
       if (state.trackId !== t.id) {
         state.trackId = t.id;
         const artists = (t.artists || []).map(a => a.name).join(", ");
         const primaryArtist = t.artists?.[0]?.name || "";
-        state.trackMeta = { name: t.name, artists, primaryArtist, album: t.album?.name || "" };
+        const primaryArtistId = t.artists?.[0]?.uri ? t.artists[0].uri.split(":").pop() : null;
+        state.trackUri = t.uri || `spotify:track:${t.id}`;
+        state.trackMeta = { name: t.name, artists, primaryArtist, primaryArtistId, album: t.album?.name || "" };
         $("titleTxt").textContent = t.name;
         $("artistTxt").textContent = artists;
+        $("artistTxt").classList.toggle("clickable", Boolean(primaryArtist));
+        $("artistTxt").title = primaryArtist ? `${primaryArtist} — tüm albümlerini gör` : "";
         $("albumTxt").textContent = t.album?.name || "";
         document.title = `${t.name} — ${artists}`;
 
@@ -746,6 +1064,7 @@
       const next = !prev;
       state.shuffle = next;
       updateShuffleRepeatUI();
+      if (window.__enesifyRoomNotify) window.__enesifyRoomNotify();
       const ok = await spotifyPlayerPut("shuffle", { state: String(next) });
       if (!ok) { state.shuffle = prev; updateShuffleRepeatUI(); }
     };
@@ -755,6 +1074,7 @@
       const apiMode = next === 0 ? "off" : (next === 1 ? "context" : "track");
       state.repeatMode = next;
       updateShuffleRepeatUI();
+      if (window.__enesifyRoomNotify) window.__enesifyRoomNotify();
       const ok = await spotifyPlayerPut("repeat", { state: apiMode });
       if (!ok) { state.repeatMode = prev; updateShuffleRepeatUI(); }
     };
@@ -788,13 +1108,43 @@
       $("cinemaBtn").textContent = state.cinemaMode ? "✕ Normal" : "🎬 Sinema";
     }
     $("cinemaBtn").onclick = () => setCinemaMode(!state.cinemaMode);
+    let savedMuteVol = 70;
     window.addEventListener("keydown", (e) => {
       const tag = (e.target && e.target.tagName) || "";
       if (tag === "INPUT" || tag === "TEXTAREA") return;
-      if ((e.key === "f" || e.key === "F") && !$("mainLayout").classList.contains("hidden")) {
+      if ($("mainLayout").classList.contains("hidden")) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (player) player.togglePlay();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        if (e.shiftKey) { if (player) player.nextTrack(); }
+        else if (player) { const p = Math.min(state.durationMs, state.progressMs + 5000); state.progressMs = p; player.seek(p); }
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        if (e.shiftKey) { if (player) player.previousTrack(); }
+        else if (player) { const p = Math.max(0, state.progressMs - 5000); state.progressMs = p; player.seek(p); }
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const cur = Number($("volSlider").value);
+        const nxt = Math.max(0, Math.min(100, cur + (e.key === "ArrowUp" ? 5 : -5)));
+        $("volSlider").value = String(nxt);
+        if (player) player.setVolume(nxt / 100);
+      } else if (e.key === "m" || e.key === "M") {
+        const cur = Number($("volSlider").value);
+        if (cur > 0) { savedMuteVol = cur; $("volSlider").value = "0"; if (player) player.setVolume(0); showToast("🔇 Sessiz"); }
+        else { $("volSlider").value = String(savedMuteVol || 70); if (player) player.setVolume((savedMuteVol || 70) / 100); showToast("🔊 Ses açıldı"); }
+      } else if (e.key === "l" || e.key === "L") {
+        $("lyricsBtn").click();
+      } else if (e.key === "s" || e.key === "S") {
+        $("shuffleBtn").click();
+      } else if (e.key === "r" || e.key === "R") {
+        $("repeatBtn").click();
+      } else if (e.key === "f" || e.key === "F") {
         setCinemaMode(!state.cinemaMode);
-      } else if (e.key === "Escape" && state.cinemaMode) {
-        setCinemaMode(false);
+      } else if (e.key === "Escape") {
+        if ($("roomPop") && !$("roomPop").classList.contains("hidden")) $("roomPop").classList.add("hidden");
+        else if (state.cinemaMode) setCinemaMode(false);
       }
     });
 
@@ -1053,9 +1403,20 @@
     $("cardBtn").onclick = createVibeCard;
     $("lyricsCardBtn").onclick = createVibeCard;
 
+    $("artistTxt").onclick = () => {
+      if (state.trackMeta.primaryArtist) openArtistView(state.trackMeta.primaryArtist, state.trackMeta.primaryArtistId);
+    };
     $("tabPl").onclick = () => { state.tab = "playlists"; renderSide(); };
+    $("tabLiked").onclick = () => { state.tab = "liked"; loadLikedTracks(); };
+    $("tabQueue").onclick = () => { state.tab = "queue"; loadQueue(); };
     $("tabSearch").onclick = () => { state.tab = "search"; renderSide(); $("searchInput").focus(); };
-    $("backBtn").onclick = () => { state.selectedPl = null; renderSide(); };
+    $("backBtn").onclick = () => {
+      if (state.tab === "artist" && state.artistView) {
+        if (state.artistView.selectedAlbum) { state.artistView.selectedAlbum = null; renderSide(); return; }
+        state.tab = "playlists"; renderSide(); return;
+      }
+      state.selectedPl = null; renderSide();
+    };
     $("searchInput").oninput = (e) => {
       clearTimeout(searchTimer);
       const q = e.target.value.trim();
@@ -1075,7 +1436,7 @@
     $("progHit").addEventListener("pointerleave", () => { if (!dragging) hovering = false; });
     $("progHit").addEventListener("pointerdown", e => { dragging = true; hovering = true; $("progHit").setPointerCapture(e.pointerId); state.progressMs = calcMs(e); });
     $("progHit").addEventListener("pointermove", e => { if (dragging) state.progressMs = calcMs(e); });
-    $("progHit").addEventListener("pointerup", () => { if (!dragging) return; dragging = false; hovering = false; if (player) player.seek(state.progressMs); });
+    $("progHit").addEventListener("pointerup", () => { if (!dragging) return; dragging = false; hovering = false; if (player) player.seek(state.progressMs); if (window.__enesifyRoomNotify) window.__enesifyRoomNotify(); });
 
     function loop(now) {
       const dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
@@ -1116,6 +1477,16 @@
       if (!window.CinematicFX.drawSpecialBar($("progCv"), $("progTip"), ratio, time, state)) {
         window.BorderFX.drawProgressBar($("progCv"), $("progTip"), ratio, dt, time, shimmerPos, hovering, state);
       }
+      if (window.CinematicFX.drawBeatSwitchMarkers) {
+        const bsHit = window.CinematicFX.drawBeatSwitchMarkers($("progCv"), state.durationMs, state.progressMs, time, state.trackMeta);
+        if (bsHit && bsHit.label) {
+          $("bsBanner").textContent = bsHit.label;
+          $("bsBanner").style.opacity = String(bsHit.alpha);
+          $("bsBanner").classList.remove("hidden");
+        } else {
+          $("bsBanner").classList.add("hidden");
+        }
+      }
       if (!window.CinematicFX.drawForeground($("borderCv"), 14, 24, dt, time, state)) {
         window.BorderFX.drawBorderFx($("borderCv"), 14, 24, dt, time, state);
       }
@@ -1131,12 +1502,18 @@
         $("loginCard").classList.remove("hidden");
         return;
       }
+      $("roomBtn").classList.remove("hidden");
       $("vizBtn").classList.remove("hidden");
       $("cinemaBtn").classList.remove("hidden");
       $("logoutBtn").classList.remove("hidden");
       $("mainLayout").classList.remove("hidden");
       syncVizUI();
       initSdk();
+      spApi("me").then(r => {
+        if (r.ok && r.data?.display_name && !$("roomNickIn").value) {
+          $("roomNickIn").value = r.data.display_name.slice(0, 16);
+        }
+      }).catch(() => {});
       const pls = await fetch("/api/playlists").then(r => r.json());
       if (pls.forbidden) {
         $("sideList").innerHTML = '<div class="empty">Spotify yetki vermedi (403). Bu hesabın e-postası Spotify Developer → User Management listesinde ekli olmalı.</div>';
@@ -1148,6 +1525,271 @@
     }
 
     boot();
+
+    /* === ENESIFY ROOM MODULE JS START === */
+    (function () {
+      const room = {
+        client: null,
+        code: null,
+        topic: null,
+        id: "u_" + Math.random().toString(36).slice(2, 10),
+        nick: localStorage.getItem("sg_room_nick") || "",
+        isHost: false,
+        allowAll: false,
+        members: new Map(),
+        syncTimer: null,
+        hbTimer: null,
+        applyingRemote: false,
+        lastSentKey: "",
+      };
+      if (room.nick) $("roomNickIn").value = room.nick;
+
+      function loadMqttLib() {
+        if (window.mqtt) return Promise.resolve();
+        const urls = [
+          "https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js",
+          "https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"
+        ];
+        return new Promise((resolve, reject) => {
+          let i = 0;
+          const next = () => {
+            if (i >= urls.length) return reject(new Error("MQTT kütüphanesi yüklenemedi"));
+            const s = document.createElement("script");
+            s.src = urls[i++];
+            s.onload = () => window.mqtt ? resolve() : next();
+            s.onerror = next;
+            document.head.appendChild(s);
+          };
+          next();
+        });
+      }
+
+      function spawnReaction(emoji, nick) {
+        const el = document.createElement("div");
+        el.className = "float-react";
+        el.style.left = (14 + Math.random() * 72).toFixed(1) + "%";
+        el.innerHTML = `<div class="float-react-e"></div><div class="float-react-n"></div>`;
+        el.querySelector(".float-react-e").textContent = emoji;
+        el.querySelector(".float-react-n").textContent = nick || "Enesify";
+        $("reactLayer").appendChild(el);
+        setTimeout(() => el.remove(), 2700);
+      }
+
+      function renderRoomUI() {
+        const active = Boolean(room.code && room.client);
+        $("roomSetup").classList.toggle("hidden", active);
+        $("roomActive").classList.toggle("hidden", !active);
+        $("roomAllowWrap").classList.toggle("hidden", !(active && room.isHost));
+        $("roomBtn").classList.toggle("active", active);
+        if (!active) {
+          $("roomBtn").textContent = "👥 Oda";
+          return;
+        }
+        $("roomCodeLbl").textContent = room.code;
+        const count = Math.max(1, room.members.size);
+        $("roomBtn").textContent = `👥 ${count}`;
+        const box = $("roomMembers");
+        box.innerHTML = "";
+        for (const [, m] of room.members) {
+          const c = document.createElement("span");
+          c.className = "room-chip";
+          c.textContent = (m.isHost ? "👑 " : "") + m.nick;
+          box.appendChild(c);
+        }
+      }
+
+      function publishMsg(obj) {
+        if (!room.client || !room.client.connected || !room.topic) return;
+        try { room.client.publish(room.topic, JSON.stringify({ ...obj, from: room.id, nick: room.nick })); } catch {}
+      }
+
+      function canControl() {
+        return Boolean(room.client && room.client.connected && (room.isHost || room.allowAll));
+      }
+
+      function broadcastSync(force) {
+        if (!canControl() || room.applyingRemote || !state.trackUri) return;
+        const key = `${state.trackUri}|${state.isPlaying ? 1 : 0}|${Math.round(state.progressMs / 2500)}`;
+        if (!force && key === room.lastSentKey) return;
+        room.lastSentKey = key;
+        publishMsg({
+          type: "sync",
+          trackUri: state.trackUri,
+          trackName: state.trackMeta.name || "",
+          positionMs: Math.round(state.progressMs || 0),
+          isPlaying: Boolean(state.isPlaying),
+          allowAll: room.isHost ? room.allowAll : undefined,
+          ts: Date.now()
+        });
+      }
+
+      window.__enesifyRoomNotify = () => {
+        if (!canControl() || room.applyingRemote) return;
+        clearTimeout(room.syncTimer);
+        room.syncTimer = setTimeout(() => broadcastSync(false), 450);
+      };
+
+      async function applyRemoteSync(msg) {
+        if (!msg.trackUri || !deviceId) return;
+        room.applyingRemote = true;
+        try {
+          if (typeof msg.allowAll === "boolean" && !room.isHost) room.allowAll = msg.allowAll;
+          const lag = msg.isPlaying ? Math.max(0, Math.min(3500, Date.now() - (msg.ts || Date.now()))) : 0;
+          const targetPos = Math.max(0, (msg.positionMs || 0) + lag);
+          if (state.trackUri !== msg.trackUri) {
+            await playOnStandalone({ trackUri: msg.trackUri });
+            setTimeout(async () => {
+              try {
+                if (player) {
+                  await player.seek(targetPos);
+                  if (!msg.isPlaying) await player.pause();
+                }
+              } catch {}
+            }, 650);
+          } else if (player) {
+            if (msg.isPlaying && !state.isPlaying) await player.resume();
+            else if (!msg.isPlaying && state.isPlaying) await player.pause();
+            if (Math.abs(targetPos - (state.progressMs || 0)) > 2600) {
+              await player.seek(targetPos);
+            }
+          }
+        } catch {}
+        setTimeout(() => { room.applyingRemote = false; }, 1100);
+      }
+
+      function leaveRoom(silent) {
+        clearTimeout(room.syncTimer);
+        clearInterval(room.hbTimer);
+        if (room.client) {
+          if (!silent) publishMsg({ type: "leave" });
+          try { room.client.end(true); } catch {}
+        }
+        room.client = null; room.code = null; room.topic = null;
+        room.isHost = false; room.allowAll = false; room.members.clear();
+        $("roomStatusTxt").textContent = "Arkadaşlarla aynı saniyede aynı şarkıyı dinle.";
+        renderRoomUI();
+      }
+
+      async function connectRoom(code, asHost) {
+        const nick = ($("roomNickIn").value || "Enes").trim().slice(0, 16) || "Enes";
+        room.nick = nick;
+        try { localStorage.setItem("sg_room_nick", nick); } catch {}
+        const cleanCode = code.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12);
+        if (cleanCode.length < 4) { showToast("Geçerli bir oda kodu gir (ör. ENES-4821)"); return; }
+
+        leaveRoom(true);
+        $("roomStatusTxt").textContent = "Odaya bağlanılıyor (WSS)...";
+        try { await loadMqttLib(); } catch (e) {
+          $("roomStatusTxt").textContent = "Bağlantı kütüphanesi yüklenemedi.";
+          return;
+        }
+
+        const brokers = [
+          "wss://broker.emqx.io:8084/mqtt",
+          "wss://broker.hivemq.com:8884/mqtt"
+        ];
+        room.code = cleanCode;
+        room.topic = `enesify/v1/room/${cleanCode}`;
+        room.isHost = asHost;
+        room.allowAll = false;
+        $("roomAllowAll").checked = false;
+        room.members.set(room.id, { nick: room.nick, isHost: room.isHost });
+
+        let idx = 0;
+        const tryConnect = () => {
+          if (idx >= brokers.length) {
+            $("roomStatusTxt").textContent = "Oda sunucusuna ulaşılamadı, tekrar dene.";
+            leaveRoom(true);
+            return;
+          }
+          const url = brokers[idx++];
+          const cli = window.mqtt.connect(url, {
+            clientId: "enesify_" + room.id + "_" + Math.floor(Math.random() * 9999),
+            clean: true,
+            connectTimeout: 5500,
+            reconnectPeriod: 3000,
+          });
+          room.client = cli;
+          let opened = false;
+          const failTimer = setTimeout(() => {
+            if (!opened) { try { cli.end(true); } catch {} tryConnect(); }
+          }, 6000);
+
+          cli.on("connect", () => {
+            opened = true;
+            clearTimeout(failTimer);
+            cli.subscribe(room.topic, () => {
+              $("roomStatusTxt").textContent = asHost ? "Oda aktif! Kodu arkadaşına at." : "Odaya bağlandın! Host ile senkronize.";
+              renderRoomUI();
+              publishMsg({ type: "hello", isHost: room.isHost });
+              if (room.isHost) {
+                broadcastSync(true);
+                clearInterval(room.hbTimer);
+                room.hbTimer = setInterval(() => { if (room.isHost) broadcastSync(true); }, 10000);
+              }
+            });
+          });
+
+          cli.on("message", (_t, payload) => {
+            let msg = null;
+            try { msg = JSON.parse(payload.toString()); } catch { return; }
+            if (!msg || msg.from === room.id) return;
+            if (msg.type === "hello") {
+              room.members.set(msg.from, { nick: msg.nick || "Arkadaş", isHost: Boolean(msg.isHost) });
+              renderRoomUI();
+              publishMsg({ type: "presence", isHost: room.isHost, allowAll: room.allowAll });
+              if (room.isHost) {
+                showToast(`👥 ${msg.nick || "Bir arkadaşın"} odaya katıldı!`);
+                setTimeout(() => broadcastSync(true), 350);
+              }
+            } else if (msg.type === "presence") {
+              room.members.set(msg.from, { nick: msg.nick || "Arkadaş", isHost: Boolean(msg.isHost) });
+              if (typeof msg.allowAll === "boolean" && msg.isHost) room.allowAll = msg.allowAll;
+              renderRoomUI();
+            } else if (msg.type === "leave") {
+              room.members.delete(msg.from);
+              renderRoomUI();
+              showToast(`👋 ${msg.nick || "Biri"} odadan ayrıldı.`);
+            } else if (msg.type === "sync") {
+              applyRemoteSync(msg);
+            } else if (msg.type === "react") {
+              spawnReaction(msg.emoji || "🔥", msg.nick || "Arkadaş");
+            }
+          });
+
+          cli.on("error", () => {
+            if (!opened) { clearTimeout(failTimer); try { cli.end(true); } catch {} tryConnect(); }
+          });
+        };
+        tryConnect();
+      }
+
+      $("roomBtn").onclick = () => $("roomPop").classList.toggle("hidden");
+      $("roomCloseBtn").onclick = () => $("roomPop").classList.add("hidden");
+      $("roomCreateBtn").onclick = () => {
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        connectRoom(`ENES-${rand}`, true);
+      };
+      $("roomJoinBtn").onclick = () => connectRoom($("roomCodeIn").value || "", false);
+      $("roomCopyBtn").onclick = async () => {
+        if (!room.code) return;
+        try { await navigator.clipboard.writeText(room.code); showToast(`📋 Oda kodu kopyalandı: ${room.code}`); } catch { showToast(room.code); }
+      };
+      $("roomAllowAll").onchange = (e) => {
+        room.allowAll = Boolean(e.target.checked);
+        publishMsg({ type: "presence", isHost: room.isHost, allowAll: room.allowAll });
+      };
+      $("roomLeaveBtn").onclick = () => { leaveRoom(false); showToast("Odadan ayrıldın."); };
+      document.querySelectorAll(".react-btn").forEach(b => {
+        b.onclick = () => {
+          const em = b.dataset.e;
+          spawnReaction(em, room.nick || "Sen");
+          publishMsg({ type: "react", emoji: em });
+        };
+      });
+      window.addEventListener("pagehide", () => leaveRoom(false));
+    })();
+    /* === ENESIFY ROOM MODULE JS END === */
   </script>
 </body>
 </html>
