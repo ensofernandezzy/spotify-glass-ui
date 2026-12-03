@@ -91,11 +91,42 @@
     .pill.active { border-color:var(--accent); color:var(--accent); }
     .pill.liked { border-color:#f43f5e; color:#fb7185; background:rgba(244,63,94,.16); }
 
-    .lyrics-box { flex:1; min-height:0; overflow-y:auto; padding:8px 6px; display:flex; flex-direction:column; gap:10px; }
+    .lyrics-shell { position:relative; flex:1; min-height:0; border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+    .lyrics-flag-cv { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+    .lyrics-flag-scrim {
+      position:absolute; inset:0; pointer-events:none; z-index:1;
+      background:
+        linear-gradient(180deg, rgba(8,10,16,.76) 0%, rgba(8,10,16,.34) 26%, rgba(8,10,16,.34) 74%, rgba(8,10,16,.82) 100%),
+        radial-gradient(ellipse 85% 75% at 50% 50%, rgba(6,8,14,.22), rgba(6,8,14,.58));
+    }
+    .lyrics-box { position:relative; z-index:2; flex:1; min-height:0; overflow-y:auto; padding:8px 6px; display:flex; flex-direction:column; gap:10px; }
     .lyrics-box::-webkit-scrollbar { width:4px; }
     .lyrics-box::-webkit-scrollbar-thumb { background:rgba(255,255,255,.18); border-radius:99px; }
     .lyric-line { font-size:15px; color:rgba(255,255,255,.42); cursor:pointer; transition:all .25s ease; }
     .lyric-line.active { font-size:18px; font-weight:700; color:#fff; text-shadow:0 0 18px var(--accent); }
+
+    /* A$AP Rocky exclusive: Waving 50-star American Flag + Glass Lyrics */
+    .lyrics-shell.asap-usa { border:1px solid rgba(255,255,255,.16); box-shadow:inset 0 0 24px rgba(0,0,0,.45); }
+    .lyrics-shell.asap-usa .lyrics-box {
+      padding:14px 14px;
+      mask-image:linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+      -webkit-mask-image:linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    }
+    .lyrics-shell.asap-usa .lyric-line {
+      color:rgba(248,250,252,.58); padding:4px 10px; border-radius:10px;
+      text-shadow:0 2px 10px rgba(0,0,0,.88);
+    }
+    .lyrics-shell.asap-usa .lyric-line.active {
+      font-size:18.5px; font-weight:800; color:#ffffff;
+      background:linear-gradient(90deg, rgba(30,58,138,.58) 0%, rgba(255,255,255,.16) 44%, rgba(185,28,28,.54) 100%);
+      border:1px solid rgba(255,255,255,.28);
+      box-shadow:0 6px 24px rgba(0,0,0,.45), inset 0 0 16px rgba(255,255,255,.12);
+      text-shadow:0 0 14px rgba(255,255,255,.92), 0 2px 12px rgba(0,0,0,.95);
+      transform:translateX(4px);
+    }
+    .lyrics-shell.asap-usa .lyric-line.active::before {
+      content:"★ "; color:#fef08a; text-shadow:0 0 10px rgba(255,255,255,.95);
+    }
 
     .prog-row { display:flex; align-items:center; gap:8px; }
     .honor-badge { width:28px; height:28px; flex-shrink:0; }
@@ -221,7 +252,11 @@
               </div>
             </div>
 
-            <div id="lyricsBox" class="lyrics-box hidden"></div>
+            <div id="lyricsShell" class="lyrics-shell hidden">
+              <canvas id="lyricsFlagCv" class="lyrics-flag-cv hidden"></canvas>
+              <div id="lyricsFlagScrim" class="lyrics-flag-scrim hidden"></div>
+              <div id="lyricsBox" class="lyrics-box"></div>
+            </div>
 
             <div>
               <div class="prog-row">
@@ -367,6 +402,11 @@
       $("lowBadge").classList.toggle("hidden", !isU);
       $("highBadge").classList.toggle("hidden", !isU);
       $("progWrap").classList.toggle("horse-tall", isU || state.cinematic?.specialBar === "concorde");
+      const isAsap = /a\$ap rocky|asap rocky/i.test(state.trackMeta.artists || "");
+      state.isAsapLyrics = isAsap;
+      $("lyricsShell").classList.toggle("asap-usa", isAsap);
+      $("lyricsFlagCv").classList.toggle("hidden", !isAsap);
+      $("lyricsFlagScrim").classList.toggle("hidden", !isAsap);
     }
 
     function extractColors(img) {
@@ -671,7 +711,7 @@
     $("lyricsBtn").onclick = () => {
       state.showLyrics = !state.showLyrics;
       $("upperBox").classList.toggle("hidden", state.showLyrics);
-      $("lyricsBox").classList.toggle("hidden", !state.showLyrics);
+      $("lyricsShell").classList.toggle("hidden", !state.showLyrics);
       $("lyricsBackBtn").classList.toggle("hidden", !state.showLyrics);
       $("lyricsBtn").classList.toggle("active", state.showLyrics);
       if (state.showLyrics && state.trackId) loadLyrics();
@@ -731,6 +771,9 @@
         $("highBadge").style.filter = ratio > 0.65 ? "drop-shadow(0 0 9px rgba(254,240,138,.95))" : "opacity(.55)";
       }
 
+      if (state.showLyrics && state.isAsapLyrics && window.CinematicFX.drawColorAmericanFlag) {
+        window.CinematicFX.drawColorAmericanFlag($("lyricsFlagCv"), time, state.isPlaying);
+      }
       window.CinematicFX.drawBackground($("bgFxCv"), dt, time, state);
       if (!window.CinematicFX.drawSpecialBar($("progCv"), $("progTip"), ratio, time, state)) {
         window.BorderFX.drawProgressBar($("progCv"), $("progTip"), ratio, dt, time, shimmerPos, hovering, state);
