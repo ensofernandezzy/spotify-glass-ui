@@ -16,6 +16,77 @@
     len: 8 + Math.random() * 14,
     w: 3.4 + Math.random() * 3.4,
   }));
+  const asapBokeh = Array.from({ length: 18 }, () => ({
+    x: Math.random(), y: Math.random(), r: 16 + Math.random() * 34,
+    vx: (Math.random() - 0.5) * 0.04, vy: (Math.random() - 0.5) * 0.04,
+    col: ["#f472b6", "#38bdf8", "#a855f7", "#facc15", "#34d399"][Math.floor(Math.random() * 5)],
+  }));
+
+  // Pre-rendered 50-star monochrome American Flag texture for 3D cloth-shaded waving
+  let flagTexture = null;
+  function getFlagTexture() {
+    if (flagTexture) return flagTexture;
+    const c = document.createElement("canvas");
+    c.width = 480; c.height = 260;
+    const ctx = c.getContext("2d"), W = 480, H = 260, sh = H / 13;
+    for (let i = 0; i < 13; i++) {
+      ctx.fillStyle = i % 2 === 0 ? "#18181b" : "#d4d4d8";
+      ctx.fillRect(0, i * sh, W, sh + 0.5);
+    }
+    const cw = W * 0.41, ch = sh * 7;
+    ctx.fillStyle = "#09090b";
+    ctx.fillRect(0, 0, cw, ch);
+    for (let r = 0; r < 9; r++) {
+      const cols = r % 2 === 0 ? 6 : 5, y = (r + 0.8) * (ch / 9.6);
+      for (let col = 0; col < cols; col++) {
+        const x = (r % 2 === 0 ? col + 0.55 : col + 1.05) * (cw / 6.1);
+        drawFiveStar(ctx, x, y, 4.2, "#f4f4f5", 0);
+      }
+    }
+    flagTexture = c;
+    return c;
+  }
+
+  function drawFiveStar(ctx, cx, cy, r, col, blur) {
+    ctx.save(); ctx.fillStyle = col;
+    if (blur) { ctx.shadowColor = col; ctx.shadowBlur = blur; }
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const rad = k % 2 === 0 ? r : r * 0.42, a = -Math.PI / 2 + (k * Math.PI) / 5;
+      k === 0 ? ctx.moveTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad)
+              : ctx.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+    }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  function drawCrashTarget(ctx, x, y, r, rot) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = "#facc15"; ctx.fill();
+    ctx.fillStyle = "#09090b";
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, 0, Math.PI / 2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, Math.PI, Math.PI * 1.5); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#09090b"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawWavingFlag(ctx, W, H, time, playing, windSpeed, amp, alpha) {
+    const src = getFlagTexture();
+    const slices = 100, srcW = src.width, srcH = src.height;
+    const sliceSrcW = srcW / slices, sliceDstW = (W + 24) / slices;
+    const tw = playing ? time * windSpeed : 1.1;
+    for (let i = 0; i < slices; i++) {
+      const u = i / slices, env = 0.35 + u * 0.65, ph = u * 8.5 - tw;
+      const yOff = (Math.sin(ph) * amp + Math.sin(u * 15 - tw * 1.6) * (amp * 0.28)) * env;
+      const slope = (Math.cos(ph) * 0.7 + Math.cos(u * 15 - tw * 1.6) * 0.3) * env;
+      const dx = -12 + i * sliceDstW, dy = -16 + yOff, dh = H + 32;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(src, i * sliceSrcW, 0, sliceSrcW + 0.8, srcH, dx, dy, sliceDstW + 0.8, dh);
+      ctx.fillStyle = slope > 0 ? `rgba(255,255,255,${slope * 0.14})` : `rgba(0,0,0,${-slope * 0.32})`;
+      ctx.fillRect(dx, dy, sliceDstW + 0.8, dh);
+    }
+    ctx.globalAlpha = 1;
+  }
 
   function hashStr(str) {
     let h = 2166136261;
@@ -201,6 +272,38 @@
       return { scene: "don_octane", specialBar: "octane", plasticSheen: false, seedVar };
     }
 
+    // 8. A$AP ROCKY (Complete 5-album cinematic universe + song-specific animations!)
+    if (artist.includes("a$ap rocky") || artist.includes("asap rocky")) {
+      if (track.includes("fashion killa")) {
+        return { scene: "asap_fashion", specialBar: "asap_star", plasticSheen: false, seedVar };
+      }
+      if (album.includes("long.live") || album.includes("long live")) {
+        if (/\b(wild for the night|f\*\*kin|fuckin|pmw|hell|angels)\b/.test(track)) {
+          return { scene: "asap_wild", specialBar: "asap_star", plasticSheen: false, seedVar };
+        }
+        return { scene: "asap_longlive", specialBar: "asap_star", plasticSheen: false, seedVar };
+      }
+      if (album.includes("live.love") || album.includes("live love") || /\b(peso|purple swag|wassup|palace|houston old head)\b/.test(track)) {
+        return { scene: track.includes("purple") ? "asap_purple" : "asap_livelove", specialBar: "asap_star", plasticSheen: false, seedVar };
+      }
+      if (album.includes("at.long.last") || album.includes("at long last")) {
+        if (/\b(l\$d|lsd|fine whine|excuse me|west side|pharsyde|dreams)\b/.test(track)) {
+          return { scene: "asap_lsd", specialBar: "asap_lsd", plasticSheen: false, seedVar };
+        }
+        if (/\b(electric body|lpFJ2|lord pretty|m'\$|m's)\b/.test(track)) {
+          return { scene: "asap_electric", specialBar: null, plasticSheen: false, seedVar };
+        }
+        return { scene: "asap_jukebox", specialBar: "asap_star", plasticSheen: false, seedVar };
+      }
+      if (album.includes("testing") || /\b(praise the lord|tony tone|a\$ap forever|buck shots|distorted|hun43rd|purity)\b/.test(track)) {
+        return { scene: /\b(tony tone|buck shots|distorted|gunz)\b/.test(track) ? "asap_testing_hard" : "asap_testing", specialBar: "asap_testing", plasticSheen: false, seedVar };
+      }
+      if (album.includes("don't be dumb") || album.includes("dont be dumb") || /\b(whiskey|ruby rosary|highjack|tailor swif)\b/.test(track)) {
+        return { scene: track.includes("ruby") ? "asap_ruby" : "asap_whiskey", specialBar: "asap_star", plasticSheen: false, seedVar };
+      }
+      return { scene: "asap_longlive", specialBar: "asap_star", plasticSheen: false, seedVar };
+    }
+
     return null;
   }
 
@@ -302,6 +405,66 @@
         ctx.strokeStyle = g; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
       }
+    } else if (sc === "asap_fashion") {
+      drawWavingFlag(ctx, W, H, time, playing, 2.2 + v * 0.4, 10, 0.28);
+      for (let i = 0; i < 3; i++) {
+        const ang = Math.sin(time * (0.9 + i * 0.35) + i * 2) * 0.45;
+        ctx.save(); ctx.translate(W * (0.2 + i * 0.3), -10); ctx.rotate(ang);
+        const g = ctx.createLinearGradient(0, 0, 0, H * 1.2);
+        g.addColorStop(0, "rgba(255,255,255,0.26)"); g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.lineTo(70, H * 1.2); ctx.lineTo(-70, H * 1.2); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    } else if (sc === "asap_longlive" || sc === "asap_wild") {
+      drawWavingFlag(ctx, W, H, time, playing, sc === "asap_wild" ? 3.6 + v * 0.6 : 2.5 + v * 0.5, sc === "asap_wild" ? 15 : 12, 0.44);
+    } else if (sc === "asap_livelove" || sc === "asap_purple") {
+      drawWavingFlag(ctx, W, H, time, playing, 1.8 + v * 0.4, 10, 0.35);
+      const mg = ctx.createRadialGradient(cx, H * 0.72, 15, cx, cy, W * 0.7);
+      mg.addColorStop(0, sc === "asap_purple" ? "rgba(168,85,247,0.42)" : "rgba(147,51,234,0.24)");
+      mg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = mg; ctx.fillRect(0, 0, W, H);
+    } else if (sc === "asap_lsd") {
+      for (const b of asapBokeh) {
+        if (playing) { b.x = (b.x + b.vx * dt + 1) % 1; b.y = (b.y + b.vy * dt + 1) % 1; }
+        const g = ctx.createRadialGradient(b.x * W, b.y * H, 2, b.x * W, b.y * H, b.r);
+        g.addColorStop(0, b.col); g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = 0.34; ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(b.x * W, b.y * H, b.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (sc === "asap_jukebox") {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(playing ? time * (0.22 + v * 0.08) : 0);
+      for (let r = 60; r < W * 0.56; r += 16) {
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(252,211,77,0.12)"; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+      ctx.restore();
+    } else if (sc === "asap_testing" || sc === "asap_testing_hard") {
+      const stripeW = 38;
+      const shift = playing ? (time * (sc === "asap_testing_hard" ? 68 : 38 + v * 12)) % (stripeW * 2) : 0;
+      ctx.save(); ctx.globalAlpha = 0.18;
+      for (let x = -H - stripeW * 2; x < W + H; x += stripeW * 2) {
+        ctx.fillStyle = "#facc15";
+        ctx.beginPath();
+        ctx.moveTo(x + shift, 0); ctx.lineTo(x + shift + stripeW, 0);
+        ctx.lineTo(x + shift + stripeW - H * 0.6, H); ctx.lineTo(x + shift - H * 0.6, H);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    } else if (sc === "asap_whiskey" || sc === "asap_ruby") {
+      const g = ctx.createRadialGradient(cx, H * 0.85, 20, cx, cy, W * 0.7);
+      g.addColorStop(0, sc === "asap_ruby" ? "rgba(225,29,72,0.28)" : "rgba(217,119,6,0.28)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      if (playing) {
+        ctx.strokeStyle = "rgba(255,255,255,0.13)"; ctx.lineWidth = 1;
+        for (let i = 0; i < 24; i++) {
+          const rx = (i * 47 + time * 30) % W;
+          const ry = (time * 280 + i * 71) % H;
+          ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 18); ctx.stroke();
+        }
+      }
     }
     ctx.restore();
   }
@@ -400,7 +563,7 @@
     const cin = state.cinematic;
     if (!cin) return false;
     const sc = cin.scene;
-    if (!["carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "thug_slatt_king", "wayne_lighter", "wayne_martian"].includes(sc)) {
+    if (!["carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "thug_slatt_king", "wayne_lighter", "wayne_martian", "asap_fashion", "asap_longlive", "asap_wild", "asap_livelove", "asap_purple", "asap_testing", "asap_testing_hard", "asap_electric", "asap_ruby"].includes(sc)) {
       return false; // Let BorderFX draw the 100-effect border on top of our cinematic background!
     }
 
@@ -537,6 +700,67 @@
       ctx.fillStyle = "#c084fc"; ctx.beginPath(); ctx.arc(ux, uy - 2, 5.8, Math.PI, 0); ctx.fill();
       ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.ellipse(ux, uy + 1, 12.5, 3.6, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#4ade80"; ctx.beginPath(); ctx.arc(ux - 5.5, uy + 1, 1.3, 0, Math.PI * 2); ctx.arc(ux, uy + 1.5, 1.3, 0, Math.PI * 2); ctx.arc(ux + 5.5, uy + 1, 1.3, 0, Math.PI * 2); ctx.fill();
+    } else if (sc === "asap_fashion" || sc === "asap_longlive" || sc === "asap_wild" || sc === "asap_livelove" || sc === "asap_purple") {
+      const kick = sc === "asap_wild" && playing && (time % 0.5) < 0.1 ? Math.pow(1 - (time % 0.5) / 0.1, 2) : 0;
+      const starCol = sc === "asap_livelove" || sc === "asap_purple" ? "#d8b4fe" : "#fde68a";
+      rr(ctx, bx, by, bw, bh, br);
+      ctx.strokeStyle = `rgba(255,255,255,${0.28 + kick * 0.6})`;
+      ctx.lineWidth = 1.5 + kick * 1.6; ctx.shadowColor = starCol; ctx.shadowBlur = 8 + kick * 14; ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Crisp 35mm viewfinder corner brackets
+      ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.5;
+      const cl = 13;
+      [[bx - 3, by - 3, 1, 1], [bx + bw + 3, by - 3, -1, 1], [bx - 3, by + bh + 3, 1, -1], [bx + bw + 3, by + bh + 3, -1, -1]].forEach(([cx2, cy2, sx, sy]) => {
+        ctx.beginPath(); ctx.moveTo(cx2, cy2 + sy * cl); ctx.lineTo(cx2, cy2); ctx.lineTo(cx2 + sx * cl, cy2); ctx.stroke();
+      });
+
+      if (playing) {
+        const hu = (time * (sc === "asap_wild" ? 0.34 : 0.18 + v * 0.06)) % 1;
+        ctx.beginPath();
+        for (let k = 0; k < 28; k++) { const pt = ptOnRect(hu - k * 0.004, bx, by, bw, bh, br); k === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y); }
+        ctx.strokeStyle = starCol; ctx.lineWidth = 2.0; ctx.shadowColor = starCol; ctx.shadowBlur = 11; ctx.stroke();
+
+        if ((sc === "asap_fashion" || sc === "asap_wild") && Math.random() < (sc === "asap_fashion" ? 0.15 : 0.11)) {
+          const pt = ptOnRect(Math.random(), bx, by, bw, bh, br);
+          const g = ctx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, 26);
+          g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, "rgba(254,240,138,0.55)"); g.addColorStop(1, "rgba(255,255,255,0)");
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(pt.x, pt.y, 26, 0, Math.PI * 2); ctx.fill();
+        }
+        if (Math.random() < 0.22) {
+          const pt = ptOnRect(Math.random(), bx, by, bw, bh, br);
+          fgParts.push({ x: pt.x, y: pt.y, vx: (Math.random() - 0.5) * 14, vy: -(6 + Math.random() * 12), life: 1, r: 2.2, c: Math.random() < 0.5 ? "#ffffff" : starCol });
+        }
+      }
+    } else if (sc === "asap_testing" || sc === "asap_testing_hard") {
+      rr(ctx, bx, by, bw, bh, br);
+      ctx.setLineDash([12, 8]);
+      ctx.lineDashOffset = playing ? -time * (sc === "asap_testing_hard" ? 68 : 44) : 0;
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2; ctx.shadowColor = "#facc15"; ctx.shadowBlur = 10; ctx.stroke();
+      ctx.setLineDash([]); ctx.shadowBlur = 0;
+      drawCrashTarget(ctx, bx + 4, by + 4, 9, playing ? time * 1.6 : 0);
+      drawCrashTarget(ctx, bx + bw - 4, by + 4, 9, playing ? -time * 1.6 : 0);
+    } else if (sc === "asap_electric") {
+      rr(ctx, bx, by, bw, bh, br);
+      ctx.strokeStyle = "rgba(56,189,248,0.35)"; ctx.lineWidth = 1.4; ctx.stroke();
+      if (playing) {
+        for (let b = 0; b < 2; b++) {
+          const hu = (time * 0.4 + b * 0.5) % 1;
+          ctx.beginPath();
+          for (let k = 0; k < 22; k++) { const pt = ptOnRect(hu - k * 0.005, bx, by, bw, bh, br); const j = (Math.random() - 0.5) * 4.2; k === 0 ? ctx.moveTo(pt.x + j, pt.y + j) : ctx.lineTo(pt.x + j, pt.y + j); }
+          ctx.strokeStyle = b === 0 ? "#38bdf8" : "#e879f9"; ctx.lineWidth = 1.9; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 12; ctx.stroke();
+        }
+      }
+    } else if (sc === "asap_ruby") {
+      rr(ctx, bx, by, bw, bh, br);
+      ctx.strokeStyle = "rgba(244,63,94,0.45)"; ctx.lineWidth = 1.6; ctx.stroke();
+      if (playing) {
+        for (let i = 0; i < 12; i++) {
+          const pt = ptOnRect((i / 12 + time * 0.06) % 1, bx, by, bw, bh, br);
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, i % 3 === 0 ? 3.2 : 1.9, 0, Math.PI * 2);
+          ctx.fillStyle = i % 3 === 0 ? "#f43f5e" : "#e2e8f0"; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; ctx.fill();
+        }
+      }
     }
 
     for (let i = bats.length - 1; i >= 0; i--) {
@@ -644,6 +868,33 @@
 
       // Snake head anchored at the start of the bar
       drawSnakeHead(ctx, 11, mid, headCol, eyeCol);
+    } else if (mode === "asap_testing") {
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 4.2; ctx.shadowColor = "#facc15"; ctx.shadowBlur = 10; ctx.stroke();
+      ctx.shadowBlur = 0;
+      drawCrashTarget(ctx, ex, mid, 6.6, playing ? time * 3.5 : 0);
+    } else if (mode === "asap_lsd") {
+      const g = ctx.createLinearGradient(0, 0, ex, 0);
+      g.addColorStop(0, "#a855f7"); g.addColorStop(0.5, "#f472b6"); g.addColorStop(1, "#38bdf8");
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+      ctx.strokeStyle = g; ctx.lineWidth = 4.2; ctx.shadowColor = "#f472b6"; ctx.shadowBlur = 13; ctx.stroke();
+      drawFiveStar(ctx, ex, mid, 6, "#ffffff", 10);
+    } else if (mode === "asap_star") {
+      const sc = state.cinematic?.scene;
+      const starCol = (sc === "asap_livelove" || sc === "asap_purple") ? "#d8b4fe" : (sc === "asap_ruby" ? "#f43f5e" : "#fde68a");
+      ctx.beginPath();
+      for (let x = 4; x <= ex; x += 4) {
+        const y = mid + (playing ? Math.sin(x * 0.05 - time * 5.5) * 1.4 : 0);
+        x === 4 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      const g = ctx.createLinearGradient(0, 0, ex, 0);
+      g.addColorStop(0, "#52525b"); g.addColorStop(0.75, "#e4e4e7"); g.addColorStop(1, starCol);
+      ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.shadowColor = starCol; ctx.shadowBlur = 10; ctx.stroke();
+      ctx.save();
+      ctx.translate(ex, mid + (playing ? Math.sin(ex * 0.05 - time * 5.5) * 1.4 : 0));
+      ctx.rotate(playing ? time * 1.6 : 0);
+      drawFiveStar(ctx, 0, 0, 5.8, starCol, 9);
+      ctx.restore();
     } else if (mode === "octane") {
       const g = ctx.createLinearGradient(0, 0, ex, 0);
       g.addColorStop(0, "#4c1d95"); g.addColorStop(0.75, "#38bdf8"); g.addColorStop(1, "#ffffff");
