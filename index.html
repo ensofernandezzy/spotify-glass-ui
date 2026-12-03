@@ -687,10 +687,12 @@
 
     async function loadLikedTracks() {
       state.likedLoading = true; renderSide();
-      const r = await spApi("me/tracks?limit=50");
+      let r = await spApi("me/tracks?limit=50");
+      if (!r.ok) r = await spApi("me/tracks?limit=20");
+      if (!r.ok) r = await spApi("me/tracks?limit=10");
       state.likedLoading = false;
       if (r.ok && r.data?.items) {
-        state.likedItems = r.data.items.map(x => x.track).filter(Boolean).map(t => ({
+        state.likedItems = r.data.items.map(x => x.track || x.item || x).filter(Boolean).map(t => ({
           id: t.id, uri: t.uri, name: t.name,
           artists: (t.artists || []).map(a => a.name).join(", "),
           durationMs: t.duration_ms || 0,
@@ -719,34 +721,97 @@
       renderSide();
     }
 
+    async function loadAlbumTracks2026(al, artistName) {
+      // Try official album tracks endpoint (50 -> 10 paginated -> single album object -> search fallback)
+      let items = [];
+      let tr = await spApi(`albums/${encodeURIComponent(al.id)}/tracks?limit=50`);
+      if (tr.ok && tr.data?.items?.length) {
+        items = tr.data.items;
+      } else {
+        const p1 = await spApi(`albums/${encodeURIComponent(al.id)}/tracks?limit=10&offset=0`);
+        if (p1.ok && p1.data?.items?.length) {
+          items = [...p1.data.items];
+          if ((p1.data.total || 0) > 10) {
+            const p2 = await spApi(`albums/${encodeURIComponent(al.id)}/tracks?limit=10&offset=10`);
+            if (p2.ok && p2.data?.items?.length) items.push(...p2.data.items);
+          }
+          if ((p1.data.total || 0) > 20) {
+            const p3 = await spApi(`albums/${encodeURIComponent(al.id)}/tracks?limit=10&offset=20`);
+            if (p3.ok && p3.data?.items?.length) items.push(...p3.data.items);
+          }
+        }
+      }
+      if (!items.length) {
+        const aObj = await spApi(`albums/${encodeURIComponent(al.id)}`);
+        if (aObj.ok && aObj.data?.tracks?.items?.length) items = aObj.data.tracks.items;
+      }
+      if (!items.length) {
+        const q = `album:"${al.name}" artist:"${artistName}"`;
+        const sr = await spApi(`search?q=${encodeURIComponent(q)}&type=track&limit=10`);
+        if (sr.ok && sr.data?.tracks?.items?.length) items = sr.data.tracks.items;
+      }
+      return items.map(t => ({
+        id: t.id, uri: t.uri, name: t.name,
+        artists: (t.artists || []).map(a => a.name).join(", "),
+        durationMs: t.duration_ms || 0,
+        coverUrl: al.coverUrl || t.album?.images?.[t.album.images.length - 1]?.url || ""
+      }));
+    }
+
     async function openArtistView(artistName, artistId) {
       if (!artistName) return;
       if (state.cinemaMode) setCinemaMode(false);
       state.artistView = { name: artistName, id: artistId || null, loading: true, topTracks: [], albums: [], selectedAlbum: null, albumTracks: [] };
       state.tab = "artist";
       renderSide();
-      let id = artistId;
-      if (!id) {
-        const sr = await spApi(`search?q=${encodeURIComponent(artistName)}&type=artist&limit=1`);
-        id = sr.data?.artists?.items?.[0]?.id || null;
+
+      const norm = artistName.toLowerCase().trim();
+      const qArtist = `artist:"${artistName}"`;
+      const reqs = [
+        spApi(`search?q=${encodeURIComponent(qArtist)}&type=track&limit=10&offset=0`),
+        spApi(`search?q=${encodeURIComponent(qArtist)}&type=album&limit=10&offset=0`),
+        spApi(`search?q=${encodeURIComponent(qArtist)}&type=album&limit=10&offset=10`),
+        spApi(`search?q=${encodeURIComponent(qArtist)}&type=album&limit=10&offset=20`),
+        artistId ? spApi(`artists/${encodeURIComponent(artistId)}/albums?include_groups=album,single&limit=10`) : Promise.resolve({ ok: false })
+      ];
+      const [trkR, al1, al2, al3, directAl] = await Promise.all(reqs);
+
+      let rawTracks = trkR.ok ? (trkR.data?.tracks?.items || []) : [];
+      if (!rawTracks.length) {
+        const fb = await spApi(`search?q=${encodeURIComponent(artistName)}&type=track&limit=10`);
+        if (fb.ok) rawTracks = fb.data?.tracks?.items || [];
       }
-      if (!id) { state.artistView.loading = false; renderSide(); return; }
-      state.artistView.id = id;
-      const [topR, albR] = await Promise.all([
-        spApi(`artists/${encodeURIComponent(id)}/top-tracks`),
-        spApi(`artists/${encodeURIComponent(id)}/albums?include_groups=album,single&limit=35`)
-      ]);
-      state.artistView.topTracks = (topR.data?.tracks || []).slice(0, 6).map(t => ({
+      const matchedTracks = rawTracks.filter(t => (t.artists || []).some(a => (a.name || "").toLowerCase().includes(norm)));
+      const useTracks = matchedTracks.length ? matchedTracks : rawTracks;
+      state.artistView.topTracks = useTracks.slice(0, 8).map(t => ({
         id: t.id, uri: t.uri, name: t.name,
         artists: (t.artists || []).map(a => a.name).join(", "),
         durationMs: t.duration_ms || 0,
-        coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || ""
+        coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || t.album?.images?.[0]?.url || ""
       }));
+
+      let rawAlbums = [
+        ...(directAl.ok ? (directAl.data?.items || []) : []),
+        ...(al1.ok ? (al1.data?.albums?.items || []) : []),
+        ...(al2.ok ? (al2.data?.albums?.items || []) : []),
+        ...(al3.ok ? (al3.data?.albums?.items || []) : [])
+      ];
+      if (!rawAlbums.length) {
+        const fbAl = await spApi(`search?q=${encodeURIComponent(artistName)}&type=album&limit=10`);
+        if (fbAl.ok) rawAlbums = fbAl.data?.albums?.items || [];
+      }
+      const byArtist = rawAlbums.filter(al => (al.artists || []).some(a => (a.name || "").toLowerCase().includes(norm)));
+      const pool = byArtist.length ? byArtist : rawAlbums;
       const seen = new Set();
-      state.artistView.albums = (albR.data?.items || []).filter(al => {
+      state.artistView.albums = pool.filter(al => {
+        if (!al || !al.id) return false;
         const key = (al.name || "").toLowerCase().replace(/\s*\(.*?\)\s*/g, "").trim();
         if (seen.has(key)) return false;
         seen.add(key); return true;
+      }).sort((a, b) => {
+        const typeScore = (x) => x.album_type === "album" ? 0 : 1;
+        if (typeScore(a) !== typeScore(b)) return typeScore(a) - typeScore(b);
+        return String(b.release_date || "").localeCompare(String(a.release_date || ""));
       }).map(al => ({
         id: al.id, uri: al.uri, name: al.name,
         year: (al.release_date || "").slice(0, 4),
@@ -803,14 +868,8 @@
             row.querySelector(".iplay").onclick = (e) => { e.stopPropagation(); playOnStandalone({ contextUri: al.uri }); };
             row.onclick = async () => {
               av.selectedAlbum = al; av.albumTracks = []; av.loading = true; renderSide();
-              const tr = await spApi(`albums/${encodeURIComponent(al.id)}/tracks?limit=50`);
+              av.albumTracks = await loadAlbumTracks2026(al, av.name);
               av.loading = false;
-              av.albumTracks = (tr.data?.items || []).map(t => ({
-                id: t.id, uri: t.uri, name: t.name,
-                artists: (t.artists || []).map(a => a.name).join(", "),
-                durationMs: t.duration_ms || 0,
-                coverUrl: al.coverUrl
-              }));
               renderSide();
             };
             list.appendChild(row);
