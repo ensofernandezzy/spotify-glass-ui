@@ -665,11 +665,14 @@
       return { scene: seed % 2 === 0 ? "carti_vamp" : "carti_sky", specialBar: "vamp_fangs", plasticSheen: false, seedVar };
     }
 
-    // 3. KANYE WEST / YE (Every single album + museum-grade ALL THE LOVE 7-layer masterpiece!)
+    // 3. KANYE WEST / YE (Every single album + museum-grade ALL THE LOVE 7-layer masterpiece for BULLY & BULLY DELUXE!)
+    const isYeAllTheLove = (/all\s+the\s+love|gas\s+chambers/i.test(track)) && (
+      artist.includes("kanye") || artist.includes("troutman") || artist.includes("¥$") || artist.includes("yzy") || /\bye\b/.test(artist) || album.includes("bully")
+    );
+    if (isYeAllTheLove) {
+      return { scene: "ye_all_the_love", specialBar: "ye_all_the_love", plasticSheen: false, seedVar };
+    }
     if (artist.includes("kanye west") || artist.includes("kids see ghosts") || artist.includes("troutman") || /\bye\b/.test(artist)) {
-      if (track.includes("all the love")) {
-        return { scene: "ye_all_the_love", specialBar: "ye_all_the_love", plasticSheen: false, seedVar };
-      }
       if (album.includes("graduation")) return { scene: "ye_grad", specialBar: null, plasticSheen: false, seedVar };
       if (album.includes("808s") || album.includes("heartbreak")) return { scene: "ye_808", specialBar: null, plasticSheen: false, seedVar };
       if (album.includes("dark twisted fantasy") || album.includes("watch the throne")) return { scene: "ye_mbdtf", specialBar: null, plasticSheen: false, seedVar };
