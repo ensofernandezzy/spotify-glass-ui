@@ -14,6 +14,7 @@
     @keyframes aura1 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(30px,-20px) scale(1.1)} }
     @keyframes aura2 { 0%,100%{transform:translate(0,0) scale(1)} 50%{transform:translate(-26px,22px) scale(1.12)} }
     @keyframes emberPulse { 0%,100%{opacity:.72;transform:scale(1)} 40%{opacity:1;transform:scale(1.25)} 70%{opacity:.85;transform:scale(1.08)} }
+    @keyframes vinylSpin { to { transform:rotate(360deg); } }
 
     .stage { position:relative; width:100%; height:100%; display:flex; flex-direction:column; overflow:hidden; }
     .bg-blur {
@@ -39,9 +40,10 @@
     .dot.ready { background:#22c55e; box-shadow:0 0 9px #22c55e; }
     .top-btn {
       border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.07); color:rgba(255,255,255,.8);
-      padding:4px 11px; border-radius:8px; font-size:11.5px; cursor:pointer;
+      padding:4px 11px; border-radius:8px; font-size:11.5px; cursor:pointer; transition:all .16s ease;
     }
     .top-btn:hover { background:rgba(255,255,255,.16); color:#fff; }
+    .top-btn.active { border-color:var(--accent); color:var(--accent); background:rgba(255,255,255,.14); box-shadow:0 0 12px rgba(255,255,255,.08); }
 
     .content { position:relative; z-index:10; flex:1; display:flex; align-items:center; justify-content:center; padding:8px 20px 20px; min-height:0; }
     .glass {
@@ -61,22 +63,73 @@
     }
     .sp-btn:hover { filter:brightness(1.06); }
 
-    .layout { width:100%; height:100%; display:flex; align-items:stretch; gap:18px; min-height:0; }
-    .fx-wrap { position:relative; flex:1.35; min-width:0; display:flex; }
+    .layout { width:100%; height:100%; display:flex; align-items:stretch; gap:18px; min-height:0; perspective:1150px; }
+    .fx-wrap { position:relative; flex:1.35; min-width:0; display:flex; transform-style:preserve-3d; transition:transform .16s ease-out, max-width .35s ease; will-change:transform; }
     .border-cv { position:absolute; inset:-14px; width:calc(100% + 28px); height:calc(100% + 28px); pointer-events:none; z-index:20; }
     .player-card {
       position:relative; z-index:10; width:100%; height:100%; border-radius:24px; padding:22px 24px;
       display:flex; flex-direction:column; justify-content:space-between; gap:14px; min-width:0;
+      transition:padding .3s ease;
+    }
+    .tilt-glare {
+      position:absolute; inset:0; border-radius:24px; pointer-events:none; z-index:15;
+      opacity:0; transition:opacity .25s ease;
     }
 
     .upper { display:flex; align-items:center; gap:22px; flex:1; min-height:0; }
-    .cover-wrap { position:relative; width:195px; height:195px; flex-shrink:0; }
+    .cover-wrap {
+      position:relative; width:188px; height:188px; flex-shrink:0;
+      margin-right:10px; transition:margin-right .45s cubic-bezier(.22,1,.36,1), width .3s ease, height .3s ease;
+    }
+    .stage:not(.paused):not(.no-track) .cover-wrap { margin-right:42px; }
+    .vinyl-disc {
+      position:absolute; top:5%; left:6px; width:90%; height:90%; border-radius:50%; z-index:1;
+      background:
+        radial-gradient(circle at center, #09090b 0 4.5%, var(--accent) 5% 17%, #111 17.5% 19%, #18181b 20% 30%, #27272a 31% 32%, #111 33% 43%, #27272a 44% 45%, #0c0c0f 46% 50%),
+        conic-gradient(from 0deg, rgba(255,255,255,.18), transparent 22%, rgba(255,255,255,.12) 50%, transparent 74%, rgba(255,255,255,.18));
+      box-shadow:0 12px 26px rgba(0,0,0,.72), inset 0 0 0 1px rgba(255,255,255,.12);
+      animation:vinylSpin 4.4s linear infinite;
+      transition:left .48s cubic-bezier(.22,1,.36,1), opacity .35s ease;
+      pointer-events:none;
+    }
+    .stage:not(.paused):not(.no-track) .vinyl-disc { left:48px; opacity:1; }
+    .paused .vinyl-disc { animation-play-state:paused; left:6px; opacity:.85; }
+    .no-track .vinyl-disc { opacity:0; left:6px; animation-play-state:paused; }
     .cover-img {
+      position:relative; z-index:2;
       width:100%; height:100%; object-fit:cover; border-radius:16px; border:1px solid rgba(255,255,255,.16);
       box-shadow:0 16px 36px rgba(0,0,0,.55); background:rgba(255,255,255,.06); transition:transform .4s ease;
     }
     .paused .cover-img { transform:scale(.95); }
-    .cover-glow { position:absolute; inset:10px; border-radius:20px; background:var(--c1); filter:blur(26px); opacity:.55; z-index:-1; transition:background 1s ease; }
+    .cover-glow { position:absolute; inset:10px; border-radius:20px; background:var(--c1); filter:blur(26px); opacity:.55; z-index:0; transition:background 1s ease, transform .12s ease-out, opacity .12s ease-out; }
+
+    /* CINEMA / ZEN MODE */
+    .cinema-mode .side { display:none; }
+    .cinema-mode .layout { justify-content:center; }
+    .cinema-mode .fx-wrap { flex:0 1 780px; max-width:780px; }
+    .cinema-mode .player-card { padding:30px 34px; }
+    .cinema-mode .cover-wrap { width:222px; height:222px; }
+    .cinema-mode .title { font-size:30px; }
+    .cinema-mode .artist { font-size:17px; }
+    .cinema-mode .lyrics-box { align-items:center; text-align:center; }
+    .cinema-mode .lyric-line { font-size:18px; }
+    .cinema-mode .lyric-line.active { font-size:25px; }
+
+    /* OPTIONAL VISUALIZER + TOAST */
+    .viz-cv { width:100%; height:44px; display:block; pointer-events:none; margin-bottom:2px; opacity:.92; }
+    .toast {
+      position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(16px);
+      z-index:99; display:flex; align-items:center; gap:10px;
+      padding:9px 14px; border-radius:12px; font-size:12.5px; font-weight:600; color:#fff;
+      background:rgba(15,17,26,.92); border:1px solid rgba(255,255,255,.18);
+      box-shadow:0 14px 36px rgba(0,0,0,.6); backdrop-filter:blur(16px);
+      opacity:0; pointer-events:none; transition:opacity .22s ease, transform .22s ease;
+    }
+    .toast.show { opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+    .toast-dl {
+      border:1px solid rgba(255,255,255,.22); background:var(--accent); color:#09090b;
+      padding:3px 9px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;
+    }
 
     .info { flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
     .title { font-size:23px; font-weight:750; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -204,7 +257,7 @@
   </style>
 </head>
 <body>
-  <div id="stage" class="stage">
+  <div id="stage" class="stage paused no-track">
     <div id="bgBlur" class="bg-blur"></div>
     <div class="aura a1"></div>
     <div class="aura a2"></div>
@@ -215,7 +268,9 @@
         <span id="sdkDot" class="dot"></span>
         <span id="sdkStatus">Bağlanıyor...</span>
       </div>
-      <div style="display:flex;gap:8px;">
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="vizBtn" class="top-btn hidden" title="Canlı Ritmik Visualizer + Bass Nabzı (Aç/Kapat)">📊 Visualizer</button>
+        <button id="cinemaBtn" class="top-btn hidden" title="Sinema / Tam Ekran Vibe Modu (F)">🎬 Sinema</button>
         <button id="logoutBtn" class="top-btn hidden">Çıkış Yap</button>
       </div>
     </div>
@@ -230,14 +285,16 @@
 
       <!-- MAIN STANDALONE WORKSPACE -->
       <div id="mainLayout" class="layout hidden">
-        <div class="fx-wrap">
+        <div id="fxWrap" class="fx-wrap">
           <canvas id="borderCv" class="border-cv"></canvas>
           <div class="glass player-card" style="overflow:hidden;">
+            <div id="tiltGlare" class="tilt-glare"></div>
             <div id="plasticSheen" class="hidden" style="position:absolute;inset:0;pointer-events:none;opacity:.2;background:linear-gradient(128deg,transparent 22%,rgba(255,255,255,.55) 26%,transparent 31%,transparent 64%,rgba(255,255,255,.4) 68%,transparent 74%);"></div>
             <div id="upperBox" class="upper">
               <div class="cover-wrap">
+                <div id="vinylDisc" class="vinyl-disc"></div>
                 <img id="coverImg" class="cover-img" alt="" />
-                <div class="cover-glow"></div>
+                <div id="coverGlow" class="cover-glow"></div>
               </div>
               <div class="info">
                 <div>
@@ -248,6 +305,7 @@
                 <div class="pills">
                   <button id="likeBtn" class="pill">♡ Beğen</button>
                   <button id="lyricsBtn" class="pill">♪ Sözler</button>
+                  <button id="cardBtn" class="pill" title="Şarkıyı + sözü PNG poster olarak kopyala / indir">📸 Kart</button>
                 </div>
               </div>
             </div>
@@ -259,6 +317,7 @@
             </div>
 
             <div>
+              <canvas id="vizCv" class="viz-cv hidden"></canvas>
               <div class="prog-row">
                 <div id="lowBadge" class="honor-badge hidden"></div>
                 <div id="progHit" class="prog-hit">
@@ -294,6 +353,7 @@
                   </button>
                 </div>
                 <div class="vol-wrap">
+                  <button id="lyricsCardBtn" class="pill hidden" style="padding:4px 10px;font-size:11px;" title="Aktif sözü PNG kart olarak al">📸 Kart</button>
                   <button id="lyricsBackBtn" class="pill hidden" style="padding:4px 10px;font-size:11px;">← Kapak</button>
                   <span style="font-size:13px;opacity:.7">🔊</span>
                   <input id="volSlider" type="range" min="0" max="100" value="70" class="vol" />
@@ -319,6 +379,10 @@
           <div id="sideList" class="list"></div>
         </div>
       </div>
+    </div>
+    <div id="toastBox" class="toast">
+      <span id="toastTxt"></span>
+      <button id="toastDlBtn" class="toast-dl hidden">⬇ PNG İndir</button>
     </div>
   </div>
 
@@ -600,6 +664,7 @@
       state.progressMs = s.position;
       state.durationMs = Math.max(1, s.duration);
       $("playIcon").innerHTML = state.isPlaying ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
+      $("stage").classList.remove("no-track");
       $("stage").classList.toggle("paused", !state.isPlaying);
       updateShuffleRepeatUI();
 
@@ -713,10 +778,304 @@
       $("upperBox").classList.toggle("hidden", state.showLyrics);
       $("lyricsShell").classList.toggle("hidden", !state.showLyrics);
       $("lyricsBackBtn").classList.toggle("hidden", !state.showLyrics);
+      $("lyricsCardBtn").classList.toggle("hidden", !state.showLyrics);
       $("lyricsBtn").classList.toggle("active", state.showLyrics);
       if (state.showLyrics && state.trackId) loadLyrics();
     };
     $("lyricsBackBtn").onclick = () => $("lyricsBtn").click();
+
+    // 1. 3D Mouse Tilt + Glass Glare on player card
+    const fxWrapEl = $("fxWrap");
+    const tiltGlareEl = $("tiltGlare");
+    fxWrapEl.addEventListener("pointermove", (e) => {
+      if (dragging) return;
+      const r = fxWrapEl.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const nx = (e.clientX - r.left) / r.width - 0.5;
+      const ny = (e.clientY - r.top) / r.height - 0.5;
+      fxWrapEl.style.transform = `rotateY(${(nx * 8).toFixed(2)}deg) rotateX(${(-ny * 7).toFixed(2)}deg)`;
+      tiltGlareEl.style.opacity = "0.75";
+      tiltGlareEl.style.background = `radial-gradient(circle 280px at ${((nx + 0.5) * 100).toFixed(1)}% ${((ny + 0.5) * 100).toFixed(1)}%, rgba(255,255,255,0.16), transparent 65%)`;
+    });
+    const resetTilt = () => {
+      fxWrapEl.style.transform = "";
+      tiltGlareEl.style.opacity = "0";
+    };
+    fxWrapEl.addEventListener("pointerleave", resetTilt);
+
+    // 2. Cinema / Zen Fullscreen Vibe Mode
+    state.cinemaMode = false;
+    function setCinemaMode(on) {
+      state.cinemaMode = Boolean(on);
+      $("stage").classList.toggle("cinema-mode", state.cinemaMode);
+      $("cinemaBtn").classList.toggle("active", state.cinemaMode);
+      $("cinemaBtn").textContent = state.cinemaMode ? "✕ Normal" : "🎬 Sinema";
+    }
+    $("cinemaBtn").onclick = () => setCinemaMode(!state.cinemaMode);
+    window.addEventListener("keydown", (e) => {
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if ((e.key === "f" || e.key === "F") && !$("mainLayout").classList.contains("hidden")) {
+        setCinemaMode(!state.cinemaMode);
+      } else if (e.key === "Escape" && state.cinemaMode) {
+        setCinemaMode(false);
+      }
+    });
+
+    // 3. Optional Living Rhythmic Visualizer + Bass Cover Pulse (default OFF, saved in localStorage)
+    state.showViz = localStorage.getItem("sg_viz") === "1";
+    function syncVizUI() {
+      $("vizCv").classList.toggle("hidden", !state.showViz);
+      $("vizBtn").classList.toggle("active", state.showViz);
+      if (!state.showViz) {
+        $("coverGlow").style.transform = "";
+        $("coverGlow").style.opacity = "";
+      }
+    }
+    $("vizBtn").onclick = () => {
+      state.showViz = !state.showViz;
+      try { localStorage.setItem("sg_viz", state.showViz ? "1" : "0"); } catch {}
+      syncVizUI();
+    };
+    function drawVisualizer(canvas, time) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height;
+      ctx.clearRect(0, 0, W, H);
+      const playing = state.isPlaying;
+      const beat = playing ? Math.pow(0.5 + 0.5 * Math.sin(time * 6.8), 3) : 0;
+      const bars = Math.max(20, Math.min(44, Math.floor(W / 12)));
+      const bw = W / bars;
+      for (let i = 0; i < bars; i++) {
+        const u = i / (bars - 1);
+        const centerWeight = 1 - Math.abs(u - 0.5) * 1.15;
+        const raw = playing
+          ? (0.16 + Math.max(0.15, centerWeight) * (0.34 + 0.28 * Math.sin(time * 8.4 + i * 0.62) + 0.16 * Math.cos(time * 13.2 - i * 1.1) + beat * 0.34))
+          : (0.09 + 0.04 * Math.sin(time * 1.8 + i * 0.45));
+        const bh = Math.max(3, Math.min(H - 4, raw * H));
+        const g = ctx.createLinearGradient(0, H - bh, 0, H);
+        g.addColorStop(0, state.palette.ember);
+        g.addColorStop(0.5, state.palette.accent);
+        g.addColorStop(1, state.palette.c1);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        const rx = i * bw + 2, rw = Math.max(3, bw - 4), ry = H - bh;
+        if (ctx.roundRect) ctx.roundRect(rx, ry, rw, bh, 3);
+        else ctx.rect(rx, ry, rw, bh);
+        ctx.fill();
+      }
+      ctx.restore();
+      if (playing) {
+        $("coverGlow").style.transform = `scale(${(1 + beat * 0.15).toFixed(3)})`;
+        $("coverGlow").style.opacity = (0.48 + beat * 0.36).toFixed(2);
+      } else {
+        $("coverGlow").style.transform = "";
+        $("coverGlow").style.opacity = "";
+      }
+    }
+
+    // 4. One-click Shareable Vibe Card PNG (Clipboard copy + optional PNG download)
+    let toastTimer = null;
+    let lastCardBlob = null;
+    function showToast(msg, blob) {
+      lastCardBlob = blob || null;
+      $("toastTxt").textContent = msg;
+      $("toastDlBtn").classList.toggle("hidden", !blob);
+      $("toastBox").classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $("toastBox").classList.remove("show"), 4600);
+    }
+    function downloadCardBlob(blob) {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const safeName = (state.trackMeta.name || "spotify-glass").replace(/[^a-z0-9_-]+/gi, "_").slice(0, 42);
+      a.href = url;
+      a.download = `${safeName}_vibe_card.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+    $("toastDlBtn").onclick = () => downloadCardBlob(lastCardBlob);
+
+    function wrapCanvasLines(ctx, text, maxW, maxLines) {
+      const words = (text || "").split(/\s+/).filter(Boolean);
+      const out = [];
+      let line = "";
+      for (const w of words) {
+        const test = line ? line + " " + w : w;
+        if (ctx.measureText(test).width > maxW && line) {
+          out.push(line);
+          line = w;
+          if (out.length >= maxLines - 1) break;
+        } else {
+          line = test;
+        }
+      }
+      if (line) out.push(line);
+      return out.slice(0, maxLines);
+    }
+
+    async function createVibeCard() {
+      if (!state.trackId) { showToast("Önce bir şarkı çal!"); return; }
+      const W = 960, H = 540;
+      const cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext("2d");
+
+      // Background gradient (theme palette, or USA glow for A$AP Rocky)
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      if (state.isAsapLyrics) {
+        bg.addColorStop(0, "#102256");
+        bg.addColorStop(0.5, "#0b0d16");
+        bg.addColorStop(1, "#6b111c");
+      } else {
+        bg.addColorStop(0, "#0b0c14");
+        bg.addColorStop(0.55, "#11131f");
+        bg.addColorStop(1, "#07080d");
+      }
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Ambient color glows
+      const g1 = ctx.createRadialGradient(180, 120, 20, 180, 120, 440);
+      g1.addColorStop(0, state.isAsapLyrics ? "rgba(37,99,235,0.45)" : state.palette.c1);
+      g1.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = 0.55; ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+      const g2 = ctx.createRadialGradient(W - 140, H - 100, 20, W - 140, H - 100, 420);
+      g2.addColorStop(0, state.isAsapLyrics ? "rgba(220,38,38,0.45)" : state.palette.c2);
+      g2.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+
+      // Frosted inner glass card
+      const pad = 42;
+      ctx.save();
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 30);
+      else ctx.rect(pad, pad, W - pad * 2, H - pad * 2);
+      ctx.fillStyle = "rgba(12, 14, 22, 0.72)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.18)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // Peeking vinyl disc behind album cover
+      const covX = 86, covY = 92, covS = 232;
+      const vx = covX + covS - 18, vy = covY + covS / 2, vr = 104;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(vx, vy, vr, 0, Math.PI * 2);
+      ctx.fillStyle = "#111217"; ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 2; ctx.stroke();
+      for (let rr = 48; rr <= 92; rr += 14) {
+        ctx.beginPath(); ctx.arc(vx, vy, rr, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255,255,255,0.06)"; ctx.lineWidth = 1; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(vx, vy, 30, 0, Math.PI * 2);
+      ctx.fillStyle = state.palette.accent; ctx.fill();
+      ctx.beginPath(); ctx.arc(vx, vy, 8, 0, Math.PI * 2);
+      ctx.fillStyle = "#090a0f"; ctx.fill();
+      ctx.restore();
+
+      // Rounded album cover
+      const img = $("coverImg");
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.65)"; ctx.shadowBlur = 28; ctx.shadowOffsetY = 12;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(covX, covY, covS, covS, 20);
+      else ctx.rect(covX, covY, covS, covS);
+      ctx.clip();
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, covX, covY, covS, covS);
+      } else {
+        ctx.fillStyle = state.palette.c1; ctx.fillRect(covX, covY, covS, covS);
+      }
+      ctx.restore();
+
+      // Track text on the right
+      const tx = 412, maxW = W - tx - 78;
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 34px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      const tLines = wrapCanvasLines(ctx, state.trackMeta.name || "", maxW, 2);
+      tLines.forEach((l, i) => ctx.fillText(l, tx, 136 + i * 40));
+
+      const afterTitleY = 136 + tLines.length * 40 + 6;
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      ctx.fillText(wrapCanvasLines(ctx, state.trackMeta.artists || "", maxW, 1)[0] || "", tx, afterTitleY);
+
+      ctx.fillStyle = "rgba(255,255,255,0.5)";
+      ctx.font = "500 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      ctx.fillText(wrapCanvasLines(ctx, state.trackMeta.album || "", maxW, 1)[0] || "", tx, afterTitleY + 28);
+
+      // Active lyric quote (if lyrics loaded)
+      let quote = "";
+      if (state.lyricsLines.length && state.activeLyricIdx >= 0 && state.lyricsLines[state.activeLyricIdx]) {
+        quote = state.lyricsLines[state.activeLyricIdx].text;
+      } else if (state.plainLyrics) {
+        quote = state.plainLyrics.split("\n").map(x => x.trim()).find(Boolean) || "";
+      }
+      if (quote) {
+        const qy = afterTitleY + 74;
+        ctx.fillStyle = state.palette.accent;
+        ctx.fillRect(tx, qy - 18, 4, 68);
+        ctx.fillStyle = "rgba(255,255,255,0.94)";
+        ctx.font = "italic 700 22px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        const qLines = wrapCanvasLines(ctx, `“${quote}”`, maxW - 22, 2);
+        qLines.forEach((l, i) => ctx.fillText(l, tx + 16, qy + 6 + i * 30));
+      }
+
+      // Bottom progress bar + badge
+      const bx = 86, by = H - 102, bw = W - 172;
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw, 7, 4); else ctx.rect(bx, by, bw, 7);
+      ctx.fill();
+      const ratio = Math.max(0.05, Math.min(1, state.progressMs / Math.max(1, state.durationMs)));
+      const pg = ctx.createLinearGradient(bx, 0, bx + bw * ratio, 0);
+      pg.addColorStop(0, state.palette.c1); pg.addColorStop(1, state.palette.accent);
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(bx, by, bw * ratio, 7, 4); else ctx.rect(bx, by, bw * ratio, 7);
+      ctx.fill();
+
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.font = "600 14px monospace";
+      ctx.fillText(`${fmt(state.progressMs)} / ${fmt(state.durationMs)}`, bx, by + 30);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "rgba(255,255,255,0.75)";
+      ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+      ctx.fillText(state.isAsapLyrics ? "★ Spotify Glass · USA Edition" : "✦ Spotify Glass", bx + bw, by + 30);
+
+      cv.toBlob(async (blob) => {
+        if (!blob) { showToast("Kart oluşturulamadı."); return; }
+        let copied = false;
+        try {
+          if (navigator.clipboard && window.ClipboardItem) {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            copied = true;
+          }
+        } catch {}
+        if (copied) {
+          showToast("📸 Vibe Kartı panoya kopyalandı! (Discord'a Ctrl+V yap)", blob);
+        } else {
+          downloadCardBlob(blob);
+          showToast("📸 Vibe Kartı PNG olarak indirildi!", blob);
+        }
+      }, "image/png");
+    }
+    $("cardBtn").onclick = createVibeCard;
+    $("lyricsCardBtn").onclick = createVibeCard;
 
     $("tabPl").onclick = () => { state.tab = "playlists"; renderSide(); };
     $("tabSearch").onclick = () => { state.tab = "search"; renderSide(); $("searchInput").focus(); };
@@ -738,7 +1097,7 @@
     }
     $("progHit").addEventListener("pointerenter", () => hovering = true);
     $("progHit").addEventListener("pointerleave", () => { if (!dragging) hovering = false; });
-    $("progHit").addEventListener("pointerdown", e => { dragging = true; hovering = true; $("progHit").setPointerCapture(e.pointerId); state.progressMs = calcMs(e); });
+    $("progHit").addEventListener("pointerdown", e => { dragging = true; hovering = true; resetTilt(); $("progHit").setPointerCapture(e.pointerId); state.progressMs = calcMs(e); });
     $("progHit").addEventListener("pointermove", e => { if (dragging) state.progressMs = calcMs(e); });
     $("progHit").addEventListener("pointerup", () => { if (!dragging) return; dragging = false; hovering = false; if (player) player.seek(state.progressMs); });
 
@@ -771,6 +1130,9 @@
         $("highBadge").style.filter = ratio > 0.65 ? "drop-shadow(0 0 9px rgba(254,240,138,.95))" : "opacity(.55)";
       }
 
+      if (state.showViz) {
+        drawVisualizer($("vizCv"), time);
+      }
       if (state.showLyrics && state.isAsapLyrics && window.CinematicFX.drawColorAmericanFlag) {
         window.CinematicFX.drawColorAmericanFlag($("lyricsFlagCv"), time, state.isPlaying);
       }
@@ -793,8 +1155,11 @@
         $("loginCard").classList.remove("hidden");
         return;
       }
+      $("vizBtn").classList.remove("hidden");
+      $("cinemaBtn").classList.remove("hidden");
       $("logoutBtn").classList.remove("hidden");
       $("mainLayout").classList.remove("hidden");
+      syncVizUI();
       initSdk();
       const pls = await fetch("/api/playlists").then(r => r.json());
       if (pls.forbidden) {
