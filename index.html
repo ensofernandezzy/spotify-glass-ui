@@ -514,7 +514,8 @@
             <button id="tabSearch" class="tab" style="padding:7px 4px;font-size:11.5px;">Ara</button>
           </div>
           <div id="searchWrap" class="search-box hidden">
-            <input id="searchInput" type="text" placeholder="Şarkı veya sanatçı ara (ör. Unshaken, Metallica)..." />
+            <input id="searchInput" type="text" placeholder="Şarkı veya sanatçı yazıp Enter'a bas..." />
+            <button id="searchGoBtn" class="back-btn" style="padding:0 11px;font-size:13px;" title="Ara">🔍</button>
           </div>
           <div id="subbar" class="subbar hidden">
             <button id="backBtn" class="back-btn">← Geri</button>
@@ -745,23 +746,36 @@
 
     let cachedToken = "";
     let cachedTokenAt = 0;
+    let rateLimitUntil = 0;
+    const genreCache = new Map();
+    const searchCache = new Map();
+    const artistCache = new Map();
     async function spApi(path, opts = {}) {
+      if (Date.now() < rateLimitUntil && (opts.method || "GET") === "GET") {
+        const wait = Math.max(1, Math.ceil((rateLimitUntil - Date.now()) / 1000));
+        return { ok: false, status: 429, data: null, errMsg: "", retryAfter: wait };
+      }
       let tok = cachedToken;
       if (!tok || Date.now() - cachedTokenAt > 55000) {
         const d = await fetch("/api/token").then(r => r.json()).catch(() => null);
         tok = d && d.accessToken ? d.accessToken : "";
         if (tok) { cachedToken = tok; cachedTokenAt = Date.now(); }
       }
-      if (!tok) return { ok: false, status: 401, data: null, errMsg: "Token yok" };
+      if (!tok) return { ok: false, status: 401, data: null, errMsg: "Token yok", retryAfter: 0 };
       const res = await fetch(`https://api.spotify.com/v1/${path}`, {
         ...opts,
         headers: { Authorization: `Bearer ${tok}`, ...(opts.headers || {}) },
       });
       if (res.status === 401) { cachedToken = ""; cachedTokenAt = 0; }
+      let retryAfter = 0;
+      if (res.status === 429) {
+        retryAfter = Math.max(5, Math.min(120, Number(res.headers.get("Retry-After")) || 15));
+        rateLimitUntil = Date.now() + retryAfter * 1000;
+      }
       let data = null;
       try { data = await res.json(); } catch {}
       const errMsg = data?.error?.message || "";
-      return { ok: res.ok, status: res.status, data, errMsg };
+      return { ok: res.ok, status: res.status, data, errMsg, retryAfter };
     }
 
     async function addToQueue(uri, name) {
@@ -866,18 +880,24 @@
     async function openArtistView(artistName, artistId) {
       if (!artistName) return;
       if (state.cinemaMode) setCinemaMode(false);
+      const norm = artistName.toLowerCase().trim();
+      if (artistCache.has(norm)) {
+        state.artistView = { ...artistCache.get(norm), selectedAlbum: null, albumTracks: [], loading: false };
+        state.tab = "artist";
+        renderSide();
+        return;
+      }
       state.artistView = { name: artistName, id: artistId || null, loading: true, topTracks: [], albums: [], selectedAlbum: null, albumTracks: [], errMsg: "" };
       state.tab = "artist";
       renderSide();
 
-      const norm = artistName.toLowerCase().trim();
       const mkt = state.userCountry ? `&market=${encodeURIComponent(state.userCountry)}` : "";
       let r = await spApi(`search?q=${encodeURIComponent(artistName)}&type=track,album&limit=10${mkt}`);
-      if (!r.ok) r = await spApi(`search?q=${encodeURIComponent(artistName)}&type=track,album&limit=5`);
+      if (!r.ok && r.status !== 429) r = await spApi(`search?q=${encodeURIComponent(artistName)}&type=track,album&limit=5`);
       if (!r.ok) {
         state.artistView.loading = false;
         state.artistView.errMsg = r.status === 429
-          ? "Spotify hız limiti (429) — birkaç saniye bekleyip tekrar tıkla."
+          ? `Spotify hız limiti (429) — ${r.retryAfter || 15} sn bekleyip tekrar tıkla.`
           : `Spotify sanatçı verisi vermedi (${r.status}${r.errMsg ? ": " + r.errMsg : ""}).`;
         renderSide();
         return;
@@ -893,11 +913,7 @@
         coverUrl: t.album?.images?.[t.album.images.length - 1]?.url || t.album?.images?.[0]?.url || ""
       }));
 
-      let rawAlbums = [...(r.data?.albums?.items || [])];
-      if (rawAlbums.length >= 8) {
-        const p2 = await spApi(`search?q=${encodeURIComponent(artistName)}&type=album&limit=10&offset=10${mkt}`);
-        if (p2.ok && p2.data?.albums?.items?.length) rawAlbums.push(...p2.data.albums.items);
-      }
+      const rawAlbums = r.data?.albums?.items || [];
       const byArtist = rawAlbums.filter(al => (al.artists || []).some(a => (a.name || "").toLowerCase().includes(norm)));
       const pool = byArtist.length ? byArtist : rawAlbums;
       const seen = new Set();
@@ -918,6 +934,7 @@
         coverUrl: al.images?.[al.images.length - 1]?.url || al.images?.[0]?.url || ""
       }));
       state.artistView.loading = false;
+      artistCache.set(norm, { ...state.artistView });
       renderSide();
     }
 
@@ -1180,16 +1197,25 @@
           $("coverImg").onload = () => extractColors($("coverImg"));
           $("coverImg").src = prox;
         }
-        fetch(`/api/genres?artist=${encodeURIComponent(primaryArtist)}`).then(r => r.json()).then(d => {
-          state.genres = d.genres || []; resolveTheme();
-        });
+        resolveTheme();
+        const aKey = primaryArtist.toLowerCase();
+        if (genreCache.has(aKey)) {
+          state.genres = genreCache.get(aKey);
+          resolveTheme();
+        } else if (!state.cinematic && primaryArtist && Date.now() >= rateLimitUntil) {
+          fetch(`/api/genres?artist=${encodeURIComponent(primaryArtist)}`).then(r => r.json()).then(d => {
+            const gs = d.genres || [];
+            genreCache.set(aKey, gs);
+            state.genres = gs;
+            resolveTheme();
+          }).catch(() => {});
+        }
         fetch(`/api/liked?id=${encodeURIComponent(t.id)}`).then(r => r.json()).then(d => {
           state.isSaved = Boolean(d.saved);
           $("likeBtn").textContent = state.isSaved ? "♥ Beğenildi" : "♡ Beğen";
           $("likeBtn").classList.toggle("liked", state.isSaved);
-        });
+        }).catch(() => {});
         if (state.showLyrics) loadLyrics();
-        resolveTheme();
       }
     }
 
@@ -1772,27 +1798,24 @@
         state.searchLoading = false; state.searchError = ""; state.searchItems = []; state.searchArtists = [];
         renderSide(); return;
       }
+      const cacheKey = q.toLowerCase();
+      if (searchCache.has(cacheKey)) {
+        const c = searchCache.get(cacheKey);
+        state.searchItems = c.items; state.searchArtists = c.artists;
+        state.searchLoading = false; state.searchError = "";
+        renderSide(); return;
+      }
       state.searchLoading = true; state.searchError = "";
       renderSide();
       try {
         const mkt = state.userCountry ? `&market=${encodeURIComponent(state.userCountry)}` : "";
         let r = await spApi(`search?q=${encodeURIComponent(q)}&type=track,artist&limit=10${mkt}`);
-        if (!r.ok) r = await spApi(`search?q=${encodeURIComponent(q)}&type=track&limit=5`);
+        if (!r.ok && r.status !== 429) r = await spApi(`search?q=${encodeURIComponent(q)}&type=track&limit=5`);
         if (seq !== searchSeq) return;
         if (!r.ok) {
-          // Try local server fallback before reporting exact error
-          const loc = await fetch(`/api/search?q=${encodeURIComponent(q)}`).then(x => x.json()).catch(() => ({ items: [] }));
-          if (seq !== searchSeq) return;
-          if (loc.items && loc.items.length) {
-            state.searchItems = loc.items;
-            state.searchArtists = [];
-            state.searchLoading = false;
-            renderSide();
-            return;
-          }
           state.searchItems = []; state.searchArtists = []; state.searchLoading = false;
           state.searchError = r.status === 429
-            ? "Spotify hız limiti (429) — 3 saniye bekleyip Enter'a bas."
+            ? `Spotify hız limiti (429) — ${r.retryAfter || 15} sn bekleyip 🔍 veya Enter'a bas.`
             : `Spotify arama hatası (${r.status}${r.errMsg ? ": " + r.errMsg : ""})`;
           renderSide();
           return;
@@ -1809,6 +1832,9 @@
           id: a.id, name: a.name,
           coverUrl: a.images?.[a.images.length - 1]?.url || a.images?.[0]?.url || ""
         }));
+        if (state.searchItems.length || state.searchArtists.length) {
+          searchCache.set(cacheKey, { items: state.searchItems, artists: state.searchArtists });
+        }
         state.searchLoading = false;
         if (!state.searchItems.length && !state.searchArtists.length) {
           state.searchError = `"${q}" için sonuç bulunamadı.`;
@@ -1820,12 +1846,13 @@
       }
       renderSide();
     }
+    $("searchGoBtn").onclick = () => { clearTimeout(searchTimer); runSearch($("searchInput").value); };
     $("searchInput").oninput = (e) => {
       clearTimeout(searchTimer);
       const q = e.target.value;
       if (!q.trim()) { runSearch(""); return; }
       if (q.trim().length < 2) return;
-      searchTimer = setTimeout(() => runSearch(q), 500);
+      searchTimer = setTimeout(() => runSearch(q), 950);
     };
     $("searchInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { clearTimeout(searchTimer); runSearch($("searchInput").value); }
