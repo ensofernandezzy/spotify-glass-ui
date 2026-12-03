@@ -37,6 +37,200 @@
     s: 1 + (i % 3) * 0.55,
   }));
 
+  // Curated Beat-Switch & Drop Scene Transition Engine (exact millisecond switch timestamps!)
+  const bsState = { trackId: null, phase: -1, flash: 0, flashCol: "#ffffff", ringR: 0, lastLabel: "", labelTimer: 0 };
+  function getBeatSwitchConfig(meta) {
+    if (!meta) return null;
+    const t = (meta.name || "").toLowerCase();
+    const a = (meta.artists || "").toLowerCase();
+    if (a.includes("future") && t.includes("throw away")) {
+      return { switches: [218000], phases: [{ fx: "bs_rage_fire", col: "#ef4444" }, { fx: "bs_heartbreak_rain", col: "#38bdf8", label: "⚡ BEAT SWITCH · 3:38" }] };
+    }
+    if (a.includes("travis scott") && t.includes("sicko mode")) {
+      return { switches: [60000, 174000], phases: [{ fx: "bs_astro_gold", col: "#facc15" }, { fx: "bs_violet_overdrive", col: "#a855f7", label: "⚡ BEAT SWITCH · 1:00" }, { fx: "bs_crimson_storm", col: "#ef4444", label: "⚡ FINAL SWITCH · 2:54" }] };
+    }
+    if (a.includes("travis scott") && t.includes("90210")) {
+      return { switches: [162000], phases: [{ fx: "bs_midnight_mist", col: "#818cf8" }, { fx: "bs_heaven_gold", col: "#fde047", label: "⚡ BEAT SWITCH · 2:42" }] };
+    }
+    if (a.includes("travis scott") && t.includes("stargazing")) {
+      return { switches: [166000], phases: [{ fx: "bs_psychedelic_stars", col: "#a855f7" }, { fx: "bs_hyper_warp", col: "#f97316", label: "⚡ BEAT SWITCH · 2:46" }] };
+    }
+    if (a.includes("travis scott") && t.includes("oh my dis side")) {
+      return { switches: [187000], phases: [{ fx: "bs_amber_storm", col: "#f59e0b" }, { fx: "bs_neon_sunset", col: "#c084fc", label: "⚡ DIS SIDE · 3:07" }] };
+    }
+    if (a.includes("frank ocean") && (t === "nights" || t.startsWith("nights "))) {
+      return { switches: [210000], phases: [{ fx: "bs_day_amber", col: "#fb923c" }, { fx: "bs_night_rain_bokeh", col: "#38bdf8", label: "⚡ NIGHTS SWITCH · 3:30" }] };
+    }
+    if (a.includes("kendrick lamar") && t.includes("m.a.a.d city")) {
+      return { switches: [162000], phases: [{ fx: "bs_siren_red", col: "#ef4444" }, { fx: "bs_westcoast_gold", col: "#facc15", label: "⚡ BEAT SWITCH · 2:42" }] };
+    }
+    if (a.includes("kendrick lamar") && (t === "dna." || t === "dna")) {
+      return { switches: [125000], phases: [{ fx: "bs_rage_fire", col: "#ef4444" }, { fx: "bs_voltage_overdrive", col: "#ffffff", label: "⚡ BEAT SWITCH · 2:05" }] };
+    }
+    if (a.includes("playboi carti") && (t === "flex" || t.startsWith("flex "))) {
+      return { switches: [122000], phases: [{ fx: "bs_rose_haze", col: "#f472b6" }, { fx: "bs_heartbreak_rain", col: "#a855f7", label: "⚡ BEAT SWITCH · 2:02" }] };
+    }
+    if ((a.includes("kanye west") || /\bye\b/.test(a)) && t.includes("new slaves")) {
+      return { switches: [172000], phases: [{ fx: "bs_voltage_overdrive", col: "#ef4444" }, { fx: "bs_heaven_gold", col: "#fef08a", label: "⚡ HEAVEN OUTRO · 2:52" }] };
+    }
+    if ((a.includes("a$ap rocky") || a.includes("asap rocky")) && (t === "l$d" || t.includes("l$d"))) {
+      return { switches: [150000], phases: [{ fx: "bs_psychedelic_stars", col: "#f472b6" }, { fx: "bs_mono_strobe", col: "#ffffff", label: "⚡ EXCUSE ME · 2:30" }] };
+    }
+    if (a.includes("future") && (t === "f&n" || t.includes("f&n"))) {
+      return { switches: [100000], phases: [{ fx: "bs_emerald_radar", col: "#10b981" }, { fx: "bs_crimson_storm", col: "#ef4444", label: "⚡ BEAT SWITCH · 1:40" }] };
+    }
+    if (a.includes("future") && t.includes("baptiize")) {
+      return { switches: [122000], phases: [{ fx: "bs_emerald_radar", col: "#10b981" }, { fx: "bs_violet_overdrive", col: "#a855f7", label: "⚡ SLAVE MASTER · 2:02" }] };
+    }
+    if (a.includes("black country, new road") && t.includes("basketball shoes")) {
+      return { switches: [545000], phases: [{ fx: "bs_day_amber", col: "#fbbf24" }, { fx: "bs_heaven_gold", col: "#fde047", label: "⚡ FINALE · 9:05" }] };
+    }
+    return null;
+  }
+
+  function drawBeatSwitchOverlay(ctx, W, H, cx, cy, dt, time, state) {
+    const cfg = getBeatSwitchConfig(state.trackMeta);
+    if (!cfg) { bsState.trackId = null; bsState.phase = -1; return; }
+    const ms = state.progressMs || 0;
+    let phaseIdx = 0;
+    for (let i = 0; i < cfg.switches.length; i++) {
+      if (ms >= cfg.switches[i]) phaseIdx = i + 1;
+    }
+    if (bsState.trackId !== state.trackId) {
+      bsState.trackId = state.trackId;
+      bsState.phase = phaseIdx;
+      bsState.flash = 0;
+      bsState.labelTimer = 0;
+    } else if (phaseIdx !== bsState.phase) {
+      const target = cfg.phases[phaseIdx] || cfg.phases[0];
+      bsState.phase = phaseIdx;
+      bsState.flash = 1.0;
+      bsState.flashCol = target.col || "#ffffff";
+      bsState.ringR = 20;
+      if (target.label) {
+        bsState.lastLabel = target.label;
+        bsState.labelTimer = 3.2;
+      }
+    }
+
+    const active = cfg.phases[phaseIdx] || cfg.phases[0];
+    const t = state.isPlaying ? time : 1.0;
+    const fx = active.fx;
+
+    // Phase-specific living cinematic atmosphere
+    if (fx === "bs_rage_fire" || fx === "bs_crimson_storm") {
+      const g = ctx.createLinearGradient(0, H * 0.25, 0, H);
+      g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(220,38,38,0.34)");
+      ctx.fillStyle = g; ctx.fillRect(0, H * 0.25, W, H * 0.75);
+      for (let i = 0; i < 16; i++) {
+        const px = ((i * 0.068 + Math.sin(t * 2 + i) * 0.03) % 1 + 1) % 1 * W;
+        const py = H - ((t * 140 + i * 52) % (H + 20));
+        ctx.fillStyle = i % 2 === 0 ? "#ef4444" : "#fb923c";
+        ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (fx === "bs_heartbreak_rain" || fx === "bs_night_rain_bokeh") {
+      const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(W, H) * 0.7);
+      bg.addColorStop(0, "rgba(29,78,216,0.26)"); bg.addColorStop(1, "rgba(6,182,212,0.08)");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      if (fx === "bs_night_rain_bokeh") {
+        [[0.2, 0.52, 46, "rgba(56,189,248,0.26)"], [0.78, 0.45, 52, "rgba(244,114,182,0.22)"], [0.55, 0.72, 40, "rgba(45,212,191,0.24)"]].forEach(([bx, by, br, bc], idx) => {
+          ctx.fillStyle = bc; ctx.beginPath(); ctx.arc(bx * W + Math.sin(t + idx) * 20, by * H, br, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      ctx.strokeStyle = "rgba(186,230,253,0.42)"; ctx.lineWidth = 1.25;
+      for (const d of futureDrops) {
+        if (state.isPlaying) { d.y = (d.y + d.spd * dt * 1.4) % 1; }
+        ctx.beginPath(); ctx.moveTo(d.x * W, d.y * H); ctx.lineTo(d.x * W - 3, d.y * H + d.len * 1.3); ctx.stroke();
+      }
+    } else if (fx === "bs_heaven_gold" || fx === "bs_westcoast_gold") {
+      ctx.save(); ctx.translate(cx, -20);
+      for (let i = -3; i <= 3; i++) {
+        const g = ctx.createLinearGradient(i * 65, 0, i * 115, H);
+        g.addColorStop(0, "rgba(254,240,138,0.26)"); g.addColorStop(1, "rgba(250,204,21,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(i * 65 - 16, 0); ctx.lineTo(i * 65 + 16, 0); ctx.lineTo(i * 120 + 60, H); ctx.lineTo(i * 120 - 60, H); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    } else if (fx === "bs_violet_overdrive" || fx === "bs_hyper_warp") {
+      const col = fx === "bs_hyper_warp" ? "rgba(249,115,22,0.34)" : "rgba(168,85,247,0.34)";
+      for (let i = 0; i < 18; i++) {
+        const y = (i / 18) * H;
+        const len = 70 + (i % 4) * 45;
+        const x = W - (((t * (420 + (i % 3) * 140) + i * 89) % (W + len)));
+        ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+      }
+    } else if (fx === "bs_voltage_overdrive" || fx === "bs_mono_strobe") {
+      if (state.isPlaying && Math.sin(t * 16) > 0.72) {
+        ctx.fillStyle = fx === "bs_mono_strobe" ? "rgba(255,255,255,0.12)" : "rgba(239,68,68,0.14)";
+        ctx.fillRect(0, 0, W, H);
+      }
+    } else if (fx === "bs_day_amber" || fx === "bs_amber_storm") {
+      const g = ctx.createRadialGradient(W * 0.25, H * 0.25, 20, cx, cy, Math.max(W, H) * 0.72);
+      g.addColorStop(0, "rgba(251,146,60,0.28)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    } else if (fx === "bs_siren_red") {
+      const p = Math.sin(t * 8);
+      const g = ctx.createRadialGradient(p > 0 ? W * 0.15 : W * 0.85, H * 0.2, 10, cx, cy, W * 0.65);
+      g.addColorStop(0, p > 0 ? "rgba(239,68,68,0.32)" : "rgba(59,130,246,0.28)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    } else if (fx === "bs_neon_sunset" || fx === "bs_rose_haze") {
+      const g = ctx.createRadialGradient(cx, H * 0.8, 20, cx, cy, W * 0.7);
+      g.addColorStop(0, "rgba(244,114,182,0.28)"); g.addColorStop(1, "rgba(124,58,237,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+
+    // Cinematic transition shockwave + flash right at the Beat Switch moment!
+    if (bsState.flash > 0.01) {
+      bsState.flash = Math.max(0, bsState.flash - dt * 0.95);
+      bsState.ringR += dt * Math.max(W, H) * 0.95;
+      ctx.save();
+      ctx.globalAlpha = bsState.flash * 0.34;
+      ctx.fillStyle = bsState.flashCol;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = bsState.flash * 0.85;
+      ctx.strokeStyle = bsState.flashCol;
+      ctx.lineWidth = 4 * bsState.flash;
+      ctx.shadowColor = bsState.flashCol; ctx.shadowBlur = 24;
+      ctx.beginPath(); ctx.arc(cx, cy, bsState.ringR, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    if (bsState.labelTimer > 0) {
+      bsState.labelTimer = Math.max(0, bsState.labelTimer - dt);
+    }
+  }
+
+  function drawBeatSwitchMarkers(canvas, durationMs, progressMs, time, meta) {
+    const cfg = getBeatSwitchConfig(meta);
+    if (!cfg || !durationMs) return null;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const ctx = canvas.getContext("2d");
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    const w = rect.width, mid = rect.height / 2;
+    cfg.switches.forEach((swMs, idx) => {
+      if (swMs <= 0 || swMs >= durationMs) return;
+      const sx = (swMs / durationMs) * w;
+      const passed = progressMs >= swMs;
+      const col = (cfg.phases[idx + 1] && cfg.phases[idx + 1].col) || "#fde047";
+      const pulse = 0.7 + 0.3 * Math.sin(time * 5 + idx);
+      ctx.save();
+      ctx.translate(sx, mid);
+      ctx.fillStyle = passed ? "#ffffff" : col;
+      ctx.shadowColor = col; ctx.shadowBlur = passed ? 10 : 7 * pulse;
+      // Glowing diamond marker on the progress track
+      ctx.beginPath();
+      ctx.moveTo(0, -6.5); ctx.lineTo(4.2, 0); ctx.lineTo(0, 6.5); ctx.lineTo(-4.2, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    });
+    ctx.restore();
+    return bsState.labelTimer > 0 ? { label: bsState.lastLabel, alpha: Math.min(1, bsState.labelTimer) } : null;
+  }
+
   function drawPlutoPlanet(ctx, cx, cy, r, rot, col1, col2, ringCol) {
     ctx.save();
     ctx.translate(cx, cy);
@@ -582,12 +776,12 @@
     ctx.clearRect(0, 0, W, H);
 
     const cin = state.cinematic;
-    if (!cin) { ctx.restore(); return; }
-    const sc = cin.scene;
-    const v = cin.seedVar || 0.5;
-    const playing = state.isPlaying;
+    if (cin) {
+      const sc = cin.scene;
+      const v = cin.seedVar || 0.5;
+      const playing = state.isPlaying;
 
-    if (sc === "bcnr_shoes" || sc === "bcnr_concorde") {
+      if (sc === "bcnr_shoes" || sc === "bcnr_concorde") {
       const swell = 0.5 + Math.sin(time * (1.0 + v * 0.5)) * 0.5;
       const lines = sc === "bcnr_shoes" ? 5 : 3;
       for (let l = 0; l < lines; l++) {
@@ -722,6 +916,8 @@
     } else if (sc && sc.startsWith("future_")) {
       drawFutureBackground(ctx, W, H, cx, cy, dt, time, cin, playing);
     }
+    }
+    drawBeatSwitchOverlay(ctx, W, H, cx, cy, dt, time, state);
     ctx.restore();
   }
 
@@ -1974,6 +2170,8 @@
     drawForeground,
     drawSpecialBar,
     drawColorAmericanFlag,
+    drawBeatSwitchMarkers,
+    getBeatSwitchConfig,
     clear,
   };
 })();
