@@ -157,7 +157,7 @@
 
     /* === ENESIFY ROOM MODULE CSS START === */
     .room-pop {
-      position:fixed; top:44px; right:18px; z-index:80; width:292px;
+      position:fixed; top:44px; right:18px; z-index:80; width:316px;
       border-radius:18px; padding:14px 15px; display:flex; flex-direction:column; gap:10px;
       background:rgba(13,15,24,.92); border:1px solid rgba(255,255,255,.16);
       box-shadow:0 22px 54px rgba(0,0,0,.68); backdrop-filter:blur(26px);
@@ -207,6 +207,19 @@
       font-size:10px; font-weight:700; padding:2px 7px; border-radius:99px;
       background:rgba(10,12,20,.82); border:1px solid rgba(255,255,255,.2); color:#fff;
     }
+    .room-chat {
+      height:146px; overflow-y:auto; display:flex; flex-direction:column; gap:5px;
+      padding:7px 9px; border-radius:11px;
+      background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.09);
+    }
+    .room-chat::-webkit-scrollbar { width:3px; }
+    .room-chat::-webkit-scrollbar-thumb { background:rgba(255,255,255,.2); border-radius:99px; }
+    .chat-msg { font-size:11.5px; line-height:1.38; color:rgba(255,255,255,.92); word-break:break-word; user-select:text; }
+    .chat-msg.sys { font-size:10.5px; color:rgba(255,255,255,.46); font-style:italic; }
+    .chat-nick { font-weight:700; color:var(--accent); margin-right:5px; }
+    .chat-nick.me { color:#86efac; }
+    .chat-time { font-size:9.5px; color:rgba(255,255,255,.35); margin-left:5px; }
+    .top-btn.has-unread { border-color:#22c55e; color:#86efac; box-shadow:0 0 12px rgba(34,197,94,.38); }
     /* === ENESIFY ROOM MODULE CSS END === */
 
     .info { flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
@@ -499,6 +512,13 @@
           <input id="roomAllowAll" type="checkbox" />
           Herkes şarkı değiştirebilsin
         </label>
+        <div id="roomChat" class="room-chat">
+          <div class="chat-msg sys">Sohbet hazır — mesajlar kaydedilmez, sadece odadakiler görür.</div>
+        </div>
+        <div class="room-row">
+          <input id="roomChatIn" class="room-in" maxlength="200" placeholder="Mesaj yaz (Enter)..." />
+          <button id="roomSendBtn" class="room-btn pri" style="padding:7px 11px;">➤</button>
+        </div>
         <div class="react-row">
           <button class="react-btn" data-e="🔥">🔥</button>
           <button class="react-btn" data-e="💀">💀</button>
@@ -1671,8 +1691,47 @@
         hbTimer: null,
         applyingRemote: false,
         lastSentKey: "",
+        unread: 0,
+        lastChatAt: 0,
       };
       if (room.nick) $("roomNickIn").value = room.nick;
+
+      function appendChat(nick, text, isSys, isMe) {
+        const box = $("roomChat");
+        if (!box) return;
+        const row = document.createElement("div");
+        row.className = "chat-msg" + (isSys ? " sys" : "");
+        if (isSys) {
+          row.textContent = text;
+        } else {
+          const nEl = document.createElement("span");
+          nEl.className = "chat-nick" + (isMe ? " me" : "");
+          nEl.textContent = nick + ":";
+          const tEl = document.createElement("span");
+          tEl.textContent = text;
+          const now = new Date();
+          const tmEl = document.createElement("span");
+          tmEl.className = "chat-time";
+          tmEl.textContent = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+          row.appendChild(nEl); row.appendChild(tEl); row.appendChild(tmEl);
+        }
+        box.appendChild(row);
+        while (box.children.length > 55) box.removeChild(box.firstChild);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function sendChat() {
+        if (!room.client || !room.client.connected) return;
+        const inp = $("roomChatIn");
+        const text = (inp.value || "").trim().slice(0, 200);
+        if (!text) return;
+        const now = Date.now();
+        if (now - room.lastChatAt < 650) return;
+        room.lastChatAt = now;
+        inp.value = "";
+        appendChat(room.nick || "Sen", text, false, true);
+        publishMsg({ type: "chat", text, ts: now });
+      }
 
       function loadMqttLib() {
         if (window.mqtt) return Promise.resolve();
@@ -1711,13 +1770,14 @@
         $("roomActive").classList.toggle("hidden", !active);
         $("roomAllowWrap").classList.toggle("hidden", !(active && room.isHost));
         $("roomBtn").classList.toggle("active", active);
+        $("roomBtn").classList.toggle("has-unread", active && room.unread > 0);
         if (!active) {
           $("roomBtn").textContent = "👥 Oda";
           return;
         }
         $("roomCodeLbl").textContent = room.code;
         const count = Math.max(1, room.members.size);
-        $("roomBtn").textContent = `👥 ${count}`;
+        $("roomBtn").textContent = room.unread > 0 ? `👥 ${count} • ${room.unread}` : `👥 ${count}`;
         const box = $("roomMembers");
         box.innerHTML = "";
         for (const [, m] of room.members) {
@@ -1795,7 +1855,8 @@
         const oldId = room.id;
         const oldNick = room.nick;
         room.client = null; room.code = null; room.topic = null;
-        room.isHost = false; room.allowAll = false; room.members.clear();
+        room.isHost = false; room.allowAll = false; room.unread = 0; room.members.clear();
+        if ($("roomChat")) $("roomChat").innerHTML = '<div class="chat-msg sys">Sohbet hazır — mesajlar kaydedilmez, sadece odadakiler görür.</div>';
         $("roomStatusTxt").textContent = "Arkadaşlarla aynı saniyede aynı şarkıyı dinle.";
         renderRoomUI();
         if (oldCli) {
@@ -1895,9 +1956,11 @@
             try { msg = JSON.parse(payload.toString()); } catch { return; }
             if (!msg || msg.from === room.id) return;
             if (msg.type === "hello") {
+              const isNew = !room.members.has(msg.from);
               room.members.set(msg.from, { nick: msg.nick || "Arkadaş", isHost: Boolean(msg.isHost), seen: Date.now() });
               renderRoomUI();
               publishMsg({ type: "presence", isHost: room.isHost, allowAll: room.allowAll });
+              if (isNew) appendChat("", `👥 ${msg.nick || "Bir arkadaşın"} odaya katıldı.`, true, false);
               if (room.isHost) {
                 showToast(`👥 ${msg.nick || "Bir arkadaşın"} odaya katıldı!`);
                 setTimeout(() => broadcastSync(true), 350);
@@ -1909,7 +1972,22 @@
             } else if (msg.type === "leave") {
               const existed = room.members.delete(msg.from);
               renderRoomUI();
-              if (existed) showToast(`👋 ${msg.nick || "Biri"} odadan ayrıldı.`);
+              if (existed) {
+                appendChat("", `👋 ${msg.nick || "Biri"} odadan ayrıldı.`, true, false);
+                showToast(`👋 ${msg.nick || "Biri"} odadan ayrıldı.`);
+              }
+            } else if (msg.type === "chat") {
+              if (room.members.has(msg.from)) room.members.get(msg.from).seen = Date.now();
+              const cleanTxt = String(msg.text || "").trim().slice(0, 200);
+              if (cleanTxt) {
+                const who = msg.nick || "Arkadaş";
+                appendChat(who, cleanTxt, false, false);
+                if ($("roomPop").classList.contains("hidden")) {
+                  room.unread = Math.min(99, room.unread + 1);
+                  renderRoomUI();
+                  showToast(`💬 ${who}: ${cleanTxt.length > 52 ? cleanTxt.slice(0, 52) + "…" : cleanTxt}`);
+                }
+              }
             } else if (msg.type === "sync") {
               if (room.members.has(msg.from)) room.members.get(msg.from).seen = Date.now();
               applyRemoteSync(msg);
@@ -1926,8 +2004,20 @@
         tryConnect();
       }
 
-      $("roomBtn").onclick = () => $("roomPop").classList.toggle("hidden");
+      $("roomBtn").onclick = () => {
+        const opening = $("roomPop").classList.contains("hidden");
+        $("roomPop").classList.toggle("hidden");
+        if (opening) {
+          room.unread = 0;
+          renderRoomUI();
+          if (room.code && $("roomChatIn")) setTimeout(() => $("roomChatIn").focus(), 40);
+        }
+      };
       $("roomCloseBtn").onclick = () => $("roomPop").classList.add("hidden");
+      $("roomSendBtn").onclick = sendChat;
+      $("roomChatIn").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); sendChat(); }
+      });
       $("roomCreateBtn").onclick = () => {
         const rand = Math.floor(1000 + Math.random() * 9000);
         connectRoom(`ENES-${rand}`, true);
