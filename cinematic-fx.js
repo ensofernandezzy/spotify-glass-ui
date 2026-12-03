@@ -21,6 +21,189 @@
     vx: (Math.random() - 0.5) * 0.04, vy: (Math.random() - 0.5) * 0.04,
     col: ["#f472b6", "#38bdf8", "#a855f7", "#facc15", "#34d399"][Math.floor(Math.random() * 5)],
   }));
+  const futureBlobs = Array.from({ length: 12 }, (_, i) => ({
+    x: (i * 0.19 + 0.1) % 1,
+    y: (i * 0.31 + 0.15) % 1,
+    r: 70 + (i % 4) * 34,
+    vx: ((i % 2 === 0 ? 1 : -1) * (0.015 + (i % 3) * 0.008)),
+    vy: ((i % 3 === 0 ? 1 : -1) * (0.012 + (i % 4) * 0.006)),
+    ph: i * 1.1,
+  }));
+  const futureDrops = Array.from({ length: 36 }, (_, i) => ({
+    x: (i * 0.097 + 0.03) % 1,
+    y: (i * 0.173) % 1,
+    spd: 0.25 + (i % 5) * 0.11,
+    len: 10 + (i % 4) * 7,
+    s: 1 + (i % 3) * 0.55,
+  }));
+
+  function drawPlutoPlanet(ctx, cx, cy, r, rot, col1, col2, ringCol) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    // Back ring half
+    ctx.save();
+    ctx.rotate(-0.32 + Math.sin(rot * 0.3) * 0.06);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.95, r * 0.44, 0, Math.PI, Math.PI * 2);
+    ctx.strokeStyle = ringCol; ctx.lineWidth = Math.max(1.4, r * 0.11); ctx.stroke();
+    ctx.restore();
+    // Planet sphere
+    const g = ctx.createRadialGradient(-r * 0.32, -r * 0.32, r * 0.1, 0, 0, r);
+    g.addColorStop(0, col1); g.addColorStop(0.65, col2); g.addColorStop(1, "#090714");
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = g; ctx.shadowColor = col1; ctx.shadowBlur = r * 0.6; ctx.fill();
+    // Subtle surface craters / bands
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(255,255,255,0.14)";
+    ctx.lineWidth = Math.max(0.8, r * 0.05);
+    ctx.beginPath(); ctx.arc(r * 0.12, -r * 0.08, r * 0.52, -0.4, 1.3); ctx.stroke();
+    // Front ring half
+    ctx.save();
+    ctx.rotate(-0.32 + Math.sin(rot * 0.3) * 0.06);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.95, r * 0.44, 0, 0, Math.PI);
+    ctx.strokeStyle = ringCol; ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.shadowColor = ringCol; ctx.shadowBlur = 10; ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawDiamondPrism(ctx, x, y, r, rot, col) {
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(rot);
+    ctx.beginPath();
+    ctx.moveTo(0, -r); ctx.lineTo(r * 0.72, -r * 0.18); ctx.lineTo(0, r); ctx.lineTo(-r * 0.72, -r * 0.18); ctx.closePath();
+    const g = ctx.createLinearGradient(-r, -r, r, r);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.5, col); g.addColorStop(1, "rgba(255,255,255,0.25)");
+    ctx.fillStyle = g; ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.72, -r * 0.18); ctx.lineTo(r * 0.72, -r * 0.18);
+    ctx.moveTo(0, -r); ctx.lineTo(0, r);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBurningRose(ctx, x, y, r, time, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = alpha;
+    // Layered burning crimson petals
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + Math.sin(time * 1.6 + k) * 0.08;
+      ctx.save(); ctx.rotate(a);
+      const pg = ctx.createRadialGradient(0, -r * 0.35, 1, 0, -r * 0.35, r * 0.72);
+      pg.addColorStop(0, "#fb923c"); pg.addColorStop(0.45, "#dc2626"); pg.addColorStop(1, "#450a0a");
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.ellipse(0, -r * 0.42, r * 0.36, r * 0.56, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = "#fef08a";
+    ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Complete 16-Album Solo Future Universe Picker (all solo studio albums, mixtapes & EP + 40+ bespoke song animations!)
+  function pickFutureTheme(track, album, seed, seedVar) {
+    const variant = seed % 4;
+    // Detect exact song-specific motif first
+    let songFx = "album_sig";
+    if (track.includes("codeine crazy")) songFx = "codeine_crazy";
+    else if (track.includes("throw away")) songFx = "throw_away";
+    else if (track.includes("march madness")) songFx = "march_madness";
+    else if (track.includes("56 nights")) songFx = "56_nights";
+    else if (track.includes("diamonds from africa") || track.includes("solitaires") || track.includes("crushed up")) songFx = "diamonds";
+    else if (track.includes("thought it was a drought")) songFx = "drought";
+    else if (track.includes("i serve the base")) songFx = "serve_base";
+    else if (track.includes("where ya at")) songFx = "where_ya_at";
+    else if (track.includes("blood on the money")) songFx = "blood_money";
+    else if (track.includes("percocet") || track.includes("stripper joint")) songFx = "stripper_joint";
+    else if (/\b(commas|blow a bag|racks blue|gold stacks|rent money|poppin'? tags|fetti|trillionaires|tycoon)\b/.test(track)) songFx = "money_rain";
+    else if (track.includes("perkys calling")) songFx = "perkys_calling";
+    else if (track.includes("low life")) songFx = "low_life";
+    else if (track.includes("seven rings")) songFx = "seven_rings";
+    else if (track.includes("photo copied") || track.includes("lie to me")) songFx = "photo_copied";
+    else if (track.includes("mask off")) songFx = "mask_off";
+    else if (track.includes("feds did a sweep")) songFx = "feds_sweep";
+    else if (/\b(draco|stick talk|tony montana|100 shooters|shotgun|f&n)\b/.test(track)) songFx = "tracers";
+    else if (track === "solo" || track.startsWith("solo ")) songFx = "solo";
+    else if (track.includes("xanax damage") || track.includes("love thy enemies") || track.includes("please tell me")) songFx = "vhs_rain";
+    else if (/\b(my collection|damage|sorry|hate the real me|accepting my flaws)\b/.test(track)) songFx = "shattered_glass";
+    else if (/\b(selfish|incredible|fresh air|hallucinating|turn on the lights|i won)\b/.test(track)) songFx = "warm_silk";
+    else if (track.includes("wifi lit")) songFx = "wifi_lit";
+    else if (track.includes("red light")) songFx = "red_light";
+    else if (track.includes("jumpin on a jet") || track.includes("rocket ship") || track.includes("outer space") || track.includes("touch the sky") || track.includes("astronaut")) songFx = "jet_rocket";
+    else if (track.includes("unicorn purp")) songFx = "unicorn_purp";
+    else if (track.includes("st. lucia")) songFx = "st_lucia";
+    else if (track.includes("life is good")) songFx = "life_is_good";
+    else if (track.includes("trapped in the sun")) songFx = "trapped_sun";
+    else if (/\b(posted with demons|lil demon|monster|radical|my savages|brazzier)\b/.test(track)) songFx = "demon_eyes";
+    else if (track.includes("wait for u")) songFx = "wait_for_u";
+    else if (track.includes("712pm") || track.includes("zoom") || track.includes("too fast") || track.includes("ridin strikers")) songFx = "speed_night";
+    else if (track.includes("puffin on zootiez") || track.includes("good dope") || track.includes("we jus wanna get high")) songFx = "smoke_plume";
+    else if (track.includes("keep it burnin")) songFx = "keep_burnin";
+    else if (track.includes("tsunami") || track.includes("ocean") || track.includes("up the rivers")) songFx = "tsunami";
+    else if (track.includes("south of france") || track.includes("lookin exotic")) songFx = "south_france";
+    else if (track === "ski" || track.includes("peacoat") || track.includes("lady ice")) songFx = "snow_blizzard";
+    else if (track.includes("lost my dog") || track.includes("love you better") || track.includes("holy ghost")) songFx = "sky_lanterns";
+    else if (track.includes("benz friendz") || track.includes("in her car")) songFx = "headlights";
+    else if (track.includes("karate chop")) songFx = "katana";
+    else if (track.includes("purple reign") || track.includes("purple comin")) songFx = "purple_crown";
+
+    // Match ALL 16 Future solo albums / mixtapes / EP (ordered carefully so "Mixtape Pluto" doesn't collide with "Pluto", "Beast Mode 2" before "Beast Mode", etc.)
+    if (album.includes("mixtape pluto") || /\b(teflon don|plutoski|surfing a tsunami|south of france|lil demon|brazzier|lost my dog|aye say gang|press the button|made my hoe faint)\b/.test(track)) {
+      return { scene: "future_mixtapepluto", songFx, specialBar: "future_pluto", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("i never liked you") || /\b(712pm|puffin on zootiez|wait for u|keep it burnin|gold stacks|holy ghost|love you better|massaging me|i'm dat|back to the basics)\b/.test(track)) {
+      return { scene: "future_inly", songFx, specialBar: "future_chrome", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("high off life") || /\b(trapped in the sun|solitaires|life is good|posted with demons|too comfortable|accepting my flaws|hitek tek|ridin strikers|outer space bih|pray for a key|tycoon)\b/.test(track)) {
+      return { scene: "future_highofflife", songFx, specialBar: "future_gold", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("save me") || /\b(xanax damage|st\. lucia|please tell me|government official|love thy enemies)\b/.test(track)) {
+      return { scene: "future_saveme", songFx, specialBar: "future_saveme", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("wizrd") || /\b(jumpin on a jet|rocket ship|crushed up|unicorn purp|never stop|stick to the models|call the coroner|f&n|temptation|promise u that|baptiize)\b/.test(track)) {
+      return { scene: "future_wizrd", songFx, specialBar: "future_wizrd", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("beast mode 2") || album.includes("beastmode 2") || /\b(wifi lit|cuddle my wrist|racks blue|31 days|red light|doh doh|hate the real me)\b/.test(track)) {
+      return { scene: "future_bm2", songFx, specialBar: "future_keys", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("hndrxx") || /\b(my collection|comin out strong|lookin exotic|selfish|hallucinating|fresh air|testify|turn on me|sorry|incredible|keep quiet)\b/.test(track) || track === "solo") {
+      return { scene: "future_hndrxx", songFx, specialBar: "future_hndrxx", plasticSheen: false, seedVar, variant };
+    }
+    if (album === "future" || album.startsWith("future (") || /\b(mask off|draco|rent money|super trapper|feds did a sweep|i'm so groovy|might as well|poppin'? tags|when i was broke|massage in my room|outta time)\b/.test(track)) {
+      return { scene: "future_future", songFx, specialBar: "future_flute", plasticSheen: false, seedVar, variant };
+    }
+    if (album === "evol" || album.startsWith("evol ") || /\b(low life|xanny family|lil haiti baby|seven rings|photo copied|fly shit only|in her mouth|ain't no time|maybach)\b/.test(track)) {
+      return { scene: "future_evol", songFx, specialBar: "future_evol", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("purple reign") || /\b(perkys calling|purple reign|news or something|inside the mattress|drippin'|wicked|salute|bye bye)\b/.test(track)) {
+      return { scene: "future_purplereign", songFx, specialBar: "future_lean", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("ds2") || album.includes("dirty sprite") || /\b(thought it was a drought|i serve the base|where ya at|stick talk|slave master|blow a bag|colossal|blood on the money|percocet & stripper|real sisters|kno the meaning|freak hoe|rotation|groupies|rich \$ex)\b/.test(track)) {
+      return { scene: "future_ds2", songFx, specialBar: "future_lean", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("56 nights") || /\b(march madness|56 nights|diamonds from africa|purple comin in|never gon lose|no compadre|trap niggas)\b/.test(track)) {
+      return { scene: "future_56nights", songFx, specialBar: "future_56", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("beast mode") || album.includes("beastmode") || /\b(peacoat|lay up|aintchu|no basic|just like bruddas|forever eva|oooooh)\b/.test(track)) {
+      return { scene: "future_beastmode", songFx, specialBar: "future_keys", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("monster") || /\b(codeine crazy|throw away|my savages|wesley presley|gangland|hardly|mad luv|fuck up some commas|2pac|showed up|radical)\b/.test(track)) {
+      return { scene: "future_monster", songFx, specialBar: songFx === "codeine_crazy" ? "future_lean" : "future_monster", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("honest") || /\b(move that dope|i won|benz friendz|blood, sweat, tears|karate chop|look ahead|t-shirt|never satisfied|side effects|honest)\b/.test(track)) {
+      return { scene: "future_honest", songFx, specialBar: "future_gold", plasticSheen: false, seedVar, variant };
+    }
+    if (album.includes("pluto") || /\b(turn on the lights|tony montana|same damn time|astronaut chick|neva end|parachute|magic|truth gonna hurt|straight up|permanent scar)\b/.test(track)) {
+      return { scene: "future_pluto", songFx, specialBar: "future_pluto", plasticSheen: false, seedVar, variant };
+    }
+    // Fallback for any other Future solo release / single / collab
+    return { scene: "future_ds2", songFx, specialBar: "future_lean", plasticSheen: false, seedVar, variant };
+  }
 
   // Pre-rendered 50-star monochrome American Flag texture for 3D cloth-shaded waving
   let flagTexture = null;
@@ -246,8 +429,14 @@
     const track = (meta.name || "").toLowerCase();
     const album = (meta.album || "").toLowerCase();
     const artist = (meta.artists || "").toLowerCase();
+    const primary = (meta.primaryArtist || "").toLowerCase().trim();
     const seed = hashStr(`${track}|${album}|${artist}`);
     const seedVar = (seed % 100) / 100; // 0..0.99 unique per-song variation!
+
+    // 0. FUTURE (Primary artist check FIRST so Future's own albums with features stay in Future's 16-album universe!)
+    if (primary === "future") {
+      return pickFutureTheme(track, album, seed, seedVar);
+    }
 
     // 1. BLACK COUNTRY, NEW ROAD (Every album, special love for Ants From Up There / Basketball Shoes!)
     if (artist.includes("black country, new road")) {
@@ -362,6 +551,11 @@
     // 9. KENDRICK LAMAR — TO PIMP A BUTTERFLY ONLY (exclusive flowing poop/sludge progress bar)
     if (artist.includes("kendrick lamar") && album.includes("to pimp a butterfly")) {
       return { scene: null, specialBar: "tpab_poop", plasticSheen: false, seedVar };
+    }
+
+    // 10. FUTURE fallback when listed as co-artist on a Future project
+    if (/(^|,\s*)future(\s*,|$)/.test(artist)) {
+      return pickFutureTheme(track, album, seed, seedVar);
     }
 
     return null;
@@ -525,8 +719,431 @@
           ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 18); ctx.stroke();
         }
       }
+    } else if (sc && sc.startsWith("future_")) {
+      drawFutureBackground(ctx, W, H, cx, cy, dt, time, cin, playing);
     }
     ctx.restore();
+  }
+
+  function drawFutureBackground(ctx, W, H, cx, cy, dt, time, cin, playing) {
+    const sc = cin.scene;
+    const sf = cin.songFx || "album_sig";
+    const v = cin.seedVar || 0.5;
+    const t = playing ? time : 1.4;
+
+    // 1. ALBUM-SPECIFIC BASE WORLDS (All 16 Future solo albums distinct!)
+    if (sc === "future_ds2") {
+      // Iconic DS2 Living Fluid Ink Explosion (cyan, ultraviolet, hot magenta, cobalt swirling in water!)
+      const inkCols = ["#06b6d4", "#9333ea", "#ec4899", "#2563eb", "#a855f7", "#22d3ee"];
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < futureBlobs.length; i++) {
+        const b = futureBlobs[i];
+        if (playing) {
+          b.x = (b.x + b.vx * dt * (0.9 + v * 0.4) + 1) % 1;
+          b.y = (b.y + b.vy * dt * (0.9 + v * 0.4) + 1) % 1;
+        }
+        const bx = b.x * W + Math.sin(t * 0.7 + b.ph) * 34;
+        const by = b.y * H + Math.cos(t * 0.6 + b.ph) * 26;
+        const br = b.r * (0.95 + Math.sin(t * 1.1 + b.ph) * 0.22);
+        const g = ctx.createRadialGradient(bx, by, 4, bx, by, br);
+        g.addColorStop(0, inkCols[i % inkCols.length]);
+        g.addColorStop(0.5, i % 2 === 0 ? "rgba(147,51,234,0.22)" : "rgba(6,182,212,0.22)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = 0.36;
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    } else if (sc === "future_pluto" || sc === "future_mixtapepluto") {
+      // Cosmic starfield + glowing ringed Pluto planet + nebula
+      const isMix = sc === "future_mixtapepluto";
+      const neb = ctx.createRadialGradient(W * 0.78, H * 0.25, 10, W * 0.78, H * 0.25, W * 0.6);
+      neb.addColorStop(0, isMix ? "rgba(168,85,247,0.34)" : "rgba(56,189,248,0.28)");
+      neb.addColorStop(0.55, isMix ? "rgba(220,38,38,0.16)" : "rgba(124,58,237,0.16)");
+      neb.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
+      for (const st of stars) {
+        if (playing) { st.dist += dt * st.spd * (isMix ? 0.55 : 0.32); if (st.dist > 1) st.dist = 0.05; }
+        const sx = cx + Math.cos(st.ang + t * 0.04) * st.dist * W * 0.58;
+        const sy = cy + Math.sin(st.ang + t * 0.04) * st.dist * H * 0.58;
+        ctx.fillStyle = isMix ? (st.spd > 0.5 ? "#f472b6" : "#c084fc") : "#e0f2fe";
+        ctx.globalAlpha = 0.25 + st.dist * 0.65;
+        ctx.beginPath(); ctx.arc(sx, sy, 0.9 + st.dist * 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 0.82;
+      drawPlutoPlanet(
+        ctx,
+        W * (isMix ? 0.82 : 0.16),
+        H * (isMix ? 0.24 : 0.24) + Math.sin(t * 0.8) * 6,
+        isMix ? 44 : 40,
+        t,
+        isMix ? "#c084fc" : "#38bdf8",
+        isMix ? "#4c1d95" : "#1e1b4b",
+        isMix ? "rgba(244,63,94,0.65)" : "rgba(125,211,252,0.65)"
+      );
+      ctx.globalAlpha = 1;
+    } else if (sc === "future_honest" || sc === "future_highofflife") {
+      // Molten 24k Gold Sheen (Honest) / Golden Penthouse Sunburst (High Off Life)
+      const isHol = sc === "future_highofflife";
+      ctx.save(); ctx.translate(cx, isHol ? H * 0.9 : cy);
+      ctx.rotate(t * (0.05 + v * 0.04));
+      for (let i = 0; i < (isHol ? 14 : 10); i++) {
+        ctx.rotate((Math.PI * 2) / (isHol ? 14 : 10));
+        const g = ctx.createLinearGradient(0, 0, 0, -Math.max(W, H) * 0.78);
+        g.addColorStop(0, isHol ? "rgba(251,191,36,0.22)" : "rgba(250,204,21,0.18)");
+        g.addColorStop(1, "rgba(250,204,21,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.lineTo(44, -Math.max(W, H) * 0.78); ctx.lineTo(-44, -Math.max(W, H) * 0.78); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      for (let i = 0; i < 16; i++) {
+        const px = ((i * 0.137 + t * 0.018 * (i % 2 ? 1 : -1)) % 1 + 1) % 1 * W;
+        const py = ((i * 0.213 - t * 0.03) % 1 + 1) % 1 * H;
+        ctx.fillStyle = i % 2 === 0 ? "#fde047" : "#f59e0b";
+        ctx.globalAlpha = 0.22 + Math.sin(t * 2.5 + i) * 0.18;
+        ctx.beginPath(); ctx.arc(px, py, 2 + (i % 4) * 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (sc === "future_monster") {
+      // Gothic Blood Moon + rolling crimson-violet storm mist
+      const mx = W * 0.16, my = H * 0.22;
+      const mg = ctx.createRadialGradient(mx, my, 8, mx, my, 120);
+      mg.addColorStop(0, "rgba(220,38,38,0.52)");
+      mg.addColorStop(0.32, "rgba(126,34,206,0.28)");
+      mg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = mg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(248,113,113,0.42)";
+      ctx.beginPath(); ctx.arc(mx, my, 32, 0, Math.PI * 2); ctx.fill();
+      // Rolling dark purple-red fog bands
+      for (let i = 0; i < 4; i++) {
+        const fy = H * (0.45 + i * 0.15) + Math.sin(t * 0.7 + i) * 12;
+        const fg = ctx.createLinearGradient(0, fy - 35, 0, fy + 35);
+        fg.addColorStop(0, "rgba(88,28,135,0)"); fg.addColorStop(0.5, "rgba(127,29,29,0.18)"); fg.addColorStop(1, "rgba(88,28,135,0)");
+        ctx.fillStyle = fg; ctx.fillRect(0, fy - 35, W, 70);
+      }
+    } else if (sc === "future_beastmode" || sc === "future_bm2") {
+      // Zaytoven Golden Church Organ & Glowing Trap Piano Bars
+      const is2 = sc === "future_bm2";
+      const cols = 18, colW = W / cols;
+      for (let i = 0; i < cols; i++) {
+        const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * (2.6 + (i % 4) * 0.6) + i * 0.8), 2);
+        const h = H * (0.18 + pulse * 0.42);
+        const g = ctx.createLinearGradient(0, H - h, 0, H);
+        g.addColorStop(0, is2 ? "rgba(239,68,68,0.24)" : "rgba(250,204,21,0.22)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(i * colW + 3, H - h, colW - 6, h);
+      }
+    } else if (sc === "future_56nights") {
+      // Dubai Midnight Emerald-Purple Laser Scan + Moon Phases
+      for (let i = 0; i < 4; i++) {
+        const ang = Math.sin(t * (0.7 + i * 0.25) + i * 1.4) * 0.55;
+        ctx.save(); ctx.translate(W * (0.15 + i * 0.23), H); ctx.rotate(ang);
+        const g = ctx.createLinearGradient(0, 0, 0, -H * 1.25);
+        g.addColorStop(0, i % 2 === 0 ? "rgba(168,85,247,0.28)" : "rgba(16,185,129,0.24)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.lineTo(64, -H * 1.25); ctx.lineTo(-64, -H * 1.25); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    } else if (sc === "future_purplereign") {
+      // Royal Amethyst Rainstorm + Violet Lightning Flashes
+      const g = ctx.createRadialGradient(cx, H * 0.2, 20, cx, cy, W * 0.72);
+      g.addColorStop(0, "rgba(147,51,234,0.32)"); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(216,180,254,0.34)"; ctx.lineWidth = 1.2;
+      for (const d of futureDrops) {
+        if (playing) { d.y = (d.y + d.spd * dt * 1.5) % 1; d.x = (d.x - d.spd * dt * 0.25 + 1) % 1; }
+        ctx.beginPath(); ctx.moveTo(d.x * W, d.y * H); ctx.lineTo(d.x * W - 5, d.y * H + d.len * 1.3); ctx.stroke();
+      }
+      if (playing && Math.sin(t * 3.7) > 0.96) {
+        ctx.fillStyle = "rgba(216,180,254,0.12)"; ctx.fillRect(0, 0, W, H);
+      }
+    } else if (sc === "future_evol") {
+      // Iconic EVOL Burning Crimson Roses + Hellfire Flames rising from below!
+      const fg = ctx.createLinearGradient(0, H * 0.35, 0, H);
+      fg.addColorStop(0, "rgba(0,0,0,0)");
+      fg.addColorStop(0.55, "rgba(185,28,28,0.26)");
+      fg.addColorStop(1, "rgba(249,115,22,0.38)");
+      ctx.fillStyle = fg; ctx.fillRect(0, H * 0.35, W, H * 0.65);
+      drawBurningRose(ctx, W * 0.14, H * 0.78 + Math.sin(t * 1.4) * 5, 42, t, 0.42);
+      drawBurningRose(ctx, W * 0.86, H * 0.24 + Math.cos(t * 1.2) * 5, 36, t + 1.5, 0.34);
+      // Rising fire embers
+      for (const d of futureDrops) {
+        if (playing) d.y = (d.y - d.spd * dt * 0.6 + 1) % 1;
+        ctx.fillStyle = d.s > 1.5 ? "#fb923c" : "#ef4444";
+        ctx.globalAlpha = 0.28 + Math.sin(t * 4 + d.x * 10) * 0.2;
+        ctx.beginPath(); ctx.arc(d.x * W + Math.sin(t * 2 + d.y * 8) * 10, d.y * H, d.s * 1.7, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (sc === "future_future") {
+      // High-contrast Monochrome Noir Volumetric Smoke + 35mm Film Dust
+      for (let i = 0; i < 6; i++) {
+        const sx = ((i * 0.21 + t * 0.025) % 1) * W;
+        const sy = H * (0.25 + (i % 3) * 0.26) + Math.sin(t * 0.7 + i) * 20;
+        const sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 130);
+        sg.addColorStop(0, "rgba(244,244,245,0.14)"); sg.addColorStop(1, "rgba(244,244,245,0)");
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 130, 0, Math.PI * 2); ctx.fill();
+      }
+      if (playing) {
+        ctx.strokeStyle = "rgba(255,255,255,0.06)"; ctx.lineWidth = 1;
+        const gx = ((t * 173) % W);
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+    } else if (sc === "future_hndrxx") {
+      // Ethereal Monochrome Silk Satin Waves + Soft Angelic Rain
+      for (let w = 0; w < 5; w++) {
+        const y0 = H * (0.18 + w * 0.16);
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 12) {
+          const y = y0 + Math.sin(x * 0.008 + t * (0.9 + w * 0.18) + w) * 22;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = w % 2 === 0 ? "rgba(226,232,240,0.16)" : "rgba(196,181,253,0.14)";
+        ctx.lineWidth = 2.2; ctx.stroke();
+      }
+    } else if (sc === "future_wizrd") {
+      // Cyber-Occult Emerald-Violet Alchemy Rotating Circles
+      ctx.save(); ctx.translate(cx, cy);
+      const rad = Math.min(W, H) * 0.42;
+      ctx.rotate(t * 0.18);
+      ctx.strokeStyle = "rgba(16,185,129,0.22)"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, rad * 0.78, 0, Math.PI * 2); ctx.stroke();
+      // Inscribed hexagram
+      for (let tri = 0; tri < 2; tri++) {
+        ctx.beginPath();
+        for (let k = 0; k < 3; k++) {
+          const a = (k * Math.PI * 2) / 3 + tri * Math.PI;
+          k === 0 ? ctx.moveTo(Math.cos(a) * rad * 0.78, Math.sin(a) * rad * 0.78)
+                  : ctx.lineTo(Math.cos(a) * rad * 0.78, Math.sin(a) * rad * 0.78);
+        }
+        ctx.closePath(); ctx.strokeStyle = tri === 0 ? "rgba(52,211,153,0.18)" : "rgba(168,85,247,0.18)"; ctx.stroke();
+      }
+      ctx.restore();
+    } else if (sc === "future_saveme") {
+      // VHS Scanlines + Bruised Magenta-Blue Chromatic Glitch Bars
+      ctx.fillStyle = "rgba(192,38,211,0.08)";
+      for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1.5);
+      if (playing && Math.sin(t * 9.5) > 0.78) {
+        const gy = ((t * 140) % H);
+        ctx.fillStyle = "rgba(56,189,248,0.14)"; ctx.fillRect(0, gy, W, 6);
+        ctx.fillStyle = "rgba(244,63,94,0.14)"; ctx.fillRect(0, gy + 5, W, 4);
+      }
+    } else if (sc === "future_inly") {
+      // Liquid Chrome Metallic Waves + Toxic Gold & Ice-Blue Reflections
+      for (let i = 0; i < 6; i++) {
+        const yBase = H * (0.15 + i * 0.14);
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 14) {
+          const y = yBase + Math.sin(x * 0.011 - t * (1.2 + i * 0.2) + i) * 18;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = i % 3 === 0 ? "rgba(226,232,240,0.22)" : (i % 3 === 1 ? "rgba(245,158,11,0.18)" : "rgba(56,189,248,0.16)");
+        ctx.lineWidth = 2.6; ctx.stroke();
+      }
+    }
+
+    // 2. SONG-SPECIFIC BESPOKE BACKGROUND OVERLAYS (40+ iconic songs!)
+    if (sf === "codeine_crazy") {
+      // Double-cup glossy swirling purple lean vortex + floating translucent ice cubes
+      ctx.save(); ctx.translate(cx, cy);
+      for (let r = 0; r < 6; r++) {
+        const rad = 55 + r * 44 + ((t * 22) % 44);
+        ctx.beginPath(); ctx.ellipse(0, 0, rad * 1.4, rad * 0.65, t * 0.35 + r * 0.4, 0, Math.PI * 2);
+        ctx.strokeStyle = r % 2 === 0 ? "rgba(192,132,252,0.34)" : "rgba(147,51,234,0.26)";
+        ctx.lineWidth = 2.4; ctx.stroke();
+      }
+      ctx.restore();
+      for (let i = 0; i < 7; i++) {
+        const ix = W * (0.1 + i * 0.13) + Math.sin(t + i) * 14;
+        const iy = H * (0.25 + (i % 3) * 0.25) + Math.cos(t * 0.9 + i) * 12;
+        ctx.save(); ctx.translate(ix, iy); ctx.rotate(t * 0.4 + i);
+        ctx.fillStyle = "rgba(243,232,255,0.14)"; ctx.strokeStyle = "rgba(216,180,254,0.35)"; ctx.lineWidth = 1.2;
+        ctx.fillRect(-11, -11, 22, 22); ctx.strokeRect(-11, -11, 22, 22);
+        ctx.restore();
+      }
+    } else if (sf === "throw_away") {
+      // Legendary 2-part beat switch duality: Left crimson rage fire, Right midnight heartbreak rain!
+      const lg = ctx.createLinearGradient(0, 0, W * 0.55, 0);
+      lg.addColorStop(0, "rgba(220,38,38,0.28)"); lg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = lg; ctx.fillRect(0, 0, W * 0.55, H);
+      const rg = ctx.createLinearGradient(W * 0.45, 0, W, 0);
+      rg.addColorStop(0, "rgba(0,0,0,0)"); rg.addColorStop(1, "rgba(37,99,235,0.32)");
+      ctx.fillStyle = rg; ctx.fillRect(W * 0.45, 0, W * 0.55, H);
+      ctx.strokeStyle = "rgba(147,197,253,0.34)"; ctx.lineWidth = 1.1;
+      for (let i = 0; i < 18; i++) {
+        const rx = W * 0.52 + ((i * 37) % (W * 0.46));
+        const ry = (t * 250 + i * 67) % H;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 16); ctx.stroke();
+      }
+    } else if (sf === "march_madness") {
+      // Sweeping stadium arena spotlights + soaring purple-gold fireworks!
+      for (let i = 0; i < 4; i++) {
+        const ang = Math.sin(t * (1.2 + i * 0.3) + i) * 0.55;
+        ctx.save(); ctx.translate(W * (0.12 + i * 0.25), -10); ctx.rotate(ang);
+        const g = ctx.createLinearGradient(0, 0, 0, H * 1.2);
+        g.addColorStop(0, i % 2 === 0 ? "rgba(250,204,21,0.26)" : "rgba(192,132,252,0.26)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(14, 0); ctx.lineTo(80, H * 1.2); ctx.lineTo(-80, H * 1.2); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    } else if (sf === "56_nights") {
+      // Floating glowing "56" numerals in emerald-purple midnight fog
+      ctx.save();
+      ctx.font = "800 22px monospace";
+      for (let i = 0; i < 8; i++) {
+        const nx = ((i * 0.14 + 0.05) * W) + Math.sin(t + i) * 14;
+        const ny = ((H - ((t * 24 + i * 68) % (H + 40))) + 20);
+        const num = String(((i * 7 + Math.floor(t)) % 56) + 1).padStart(2, "0");
+        ctx.fillStyle = i % 2 === 0 ? "rgba(192,132,252,0.28)" : "rgba(52,211,153,0.26)";
+        ctx.fillText(num, nx, ny);
+      }
+      ctx.restore();
+    } else if (sf === "mask_off") {
+      // Swirling golden-white flute wind ribbons + floating musical notes!
+      for (let k = 0; k < 3; k++) {
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 10) {
+          const y = H * (0.28 + k * 0.22) + Math.sin(x * 0.014 - t * (2.6 + k * 0.4) + k * 2) * 26;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = k === 1 ? "rgba(253,224,71,0.28)" : "rgba(255,255,255,0.22)";
+        ctx.lineWidth = 2; ctx.stroke();
+      }
+      ctx.save();
+      ctx.font = "700 20px serif";
+      for (let n = 0; n < 7; n++) {
+        const nx = ((n * 145 + t * 52) % (W + 40)) - 20;
+        const ny = H * 0.5 + Math.sin(nx * 0.015 + n) * (H * 0.3);
+        ctx.fillStyle = n % 2 === 0 ? "rgba(254,240,138,0.48)" : "rgba(255,255,255,0.4)";
+        ctx.fillText(n % 2 === 0 ? "♪" : "♫", nx, ny);
+      }
+      ctx.restore();
+    } else if (sf === "feds_sweep") {
+      // Red & blue police siren light washes sweeping across B&W noir
+      const p = Math.sin(t * 7.5);
+      const rg = ctx.createRadialGradient(W * 0.15, H * 0.2, 10, W * 0.15, H * 0.2, W * 0.55);
+      rg.addColorStop(0, `rgba(239,68,68,${p > 0 ? 0.34 : 0.06})`); rg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+      const bg = ctx.createRadialGradient(W * 0.85, H * 0.2, 10, W * 0.85, H * 0.2, W * 0.55);
+      bg.addColorStop(0, `rgba(59,130,246,${p <= 0 ? 0.34 : 0.06})`); bg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    } else if (sf === "solo") {
+      // Lone 3AM silver spotlight beam cutting through soft rain
+      const sg = ctx.createLinearGradient(cx, 0, cx, H);
+      sg.addColorStop(0, "rgba(248,250,252,0.28)"); sg.addColorStop(1, "rgba(248,250,252,0)");
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.moveTo(cx - 38, 0); ctx.lineTo(cx + 38, 0); ctx.lineTo(cx + 170, H); ctx.lineTo(cx - 170, H); ctx.closePath(); ctx.fill();
+    } else if (sf === "serve_base") {
+      // Brutal subwoofer shockwave rings pulsing outward
+      for (let r = 0; r < 4; r++) {
+        const rad = ((t * 145 + r * 95) % (Math.max(W, H) * 0.65));
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(236,72,153,${Math.max(0, 0.45 - rad / (W * 0.65))})`;
+        ctx.lineWidth = 3; ctx.stroke();
+      }
+    } else if (sf === "perkys_calling") {
+      // Pulsing midnight blue-violet phone-ring sonar ripples
+      for (let r = 0; r < 4; r++) {
+        const rad = ((t * 68 + r * 70) % 280);
+        ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(129,140,248,${Math.max(0, 0.42 - rad / 280)})`;
+        ctx.lineWidth = 1.8; ctx.stroke();
+      }
+    } else if (sf === "jet_rocket") {
+      // Supersonic glowing jet/rocket slicing diagonally with sparkling contrail!
+      const p = (t * 0.28) % 1;
+      const jx = -40 + p * (W + 120), jy = H * 0.85 - p * (H * 0.78);
+      const tg = ctx.createLinearGradient(jx, jy, jx - 160, jy + 110);
+      tg.addColorStop(0, "rgba(255,255,255,0.85)"); tg.addColorStop(0.4, "rgba(56,189,248,0.45)"); tg.addColorStop(1, "rgba(56,189,248,0)");
+      ctx.strokeStyle = tg; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(jx - 160, jy + 110); ctx.stroke();
+      drawFiveStar(ctx, jx, jy, 6, "#ffffff", 14);
+    } else if (sf === "tsunami") {
+      // Giant towering bioluminescent teal-purple ocean waves!
+      for (let w = 0; w < 4; w++) {
+        const baseY = H * (0.58 + w * 0.11);
+        ctx.beginPath(); ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 12) {
+          const y = baseY + Math.sin(x * 0.015 - t * (2.2 + w * 0.45) + w) * (20 - w * 2) + Math.cos(x * 0.03 - t * 3) * 6;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(W, H); ctx.closePath();
+        ctx.fillStyle = w % 2 === 0 ? "rgba(6,182,212,0.16)" : "rgba(124,58,237,0.16)";
+        ctx.fill();
+      }
+    } else if (sf === "trapped_sun") {
+      // Blazing golden solar corona behind the card
+      const sg = ctx.createRadialGradient(cx, cy, 30, cx, cy, Math.max(W, H) * 0.55);
+      sg.addColorStop(0, "rgba(254,240,138,0.34)"); sg.addColorStop(0.45, "rgba(245,158,11,0.22)"); sg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+    } else if (sf === "wifi_lit") {
+      // Glowing cyan-red WiFi signal arcs radiating from top center
+      for (let a = 1; a <= 4; a++) {
+        const r = a * 44 + ((t * 36) % 44);
+        ctx.beginPath(); ctx.arc(cx, H * 0.12, r, Math.PI * 0.2, Math.PI * 0.8);
+        ctx.strokeStyle = a % 2 === 0 ? "rgba(56,189,248,0.3)" : "rgba(239,68,68,0.28)";
+        ctx.lineWidth = 2.4; ctx.stroke();
+      }
+    } else if (sf === "diamonds") {
+      // Rotating faceted 3D diamond prisms
+      for (let i = 0; i < 6; i++) {
+        const dx = W * (0.12 + i * 0.155), dy = H * (0.24 + (i % 2) * 0.52) + Math.sin(t * 1.4 + i) * 10;
+        drawDiamondPrism(ctx, dx, dy, 12 + (i % 3) * 4, t * 0.7 + i, i % 2 === 0 ? "#38bdf8" : "#e0f2fe");
+      }
+    } else if (sf === "demon_eyes") {
+      // Glowing crimson beast eyes peering from upper dark mist
+      const pulse = 0.55 + Math.sin(t * 3.2) * 0.35;
+      ctx.save(); ctx.globalAlpha = pulse; ctx.fillStyle = "#ef4444"; ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.ellipse(cx - 26, H * 0.16, 10, 3.6, 0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx + 26, H * 0.16, 10, 3.6, -0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (sf === "money_rain" || sf === "blood_money") {
+      // Floating glowing $, commas, or emerald bills (with crimson drops for Blood On the Money)
+      ctx.save(); ctx.font = "800 18px sans-serif";
+      for (let i = 0; i < 12; i++) {
+        const mx = ((i * 0.088 + 0.04) * W) + Math.sin(t * 1.5 + i) * 12;
+        const my = ((H - ((t * 42 + i * 54) % (H + 40))) + 20);
+        ctx.fillStyle = (sf === "blood_money" && i % 3 === 0) ? "rgba(239,68,68,0.45)" : "rgba(74,222,128,0.36)";
+        ctx.fillText(i % 2 === 0 ? "$" : ",", mx, my);
+      }
+      ctx.restore();
+    } else if (sf === "snow_blizzard") {
+      // Alpine winter snow streaks
+      ctx.fillStyle = "rgba(224,242,254,0.55)";
+      for (const d of futureDrops) {
+        if (playing) { d.y = (d.y + d.spd * dt * 0.85) % 1; d.x = (d.x + Math.sin(t + d.y * 5) * 0.04 * dt + 1) % 1; }
+        ctx.beginPath(); ctx.arc(d.x * W, d.y * H, d.s * 1.6, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (sf === "sky_lanterns" || sf === "south_france") {
+      // Warm drifting Riviera / sky lantern golden bokeh orbs
+      for (let i = 0; i < 12; i++) {
+        const lx = ((i * 0.092 + 0.05) * W) + Math.sin(t * 0.9 + i) * 16;
+        const ly = sf === "sky_lanterns" ? (H - ((t * 26 + i * 58) % (H + 40))) : (H * (0.2 + (i % 4) * 0.2) + Math.cos(t + i) * 12);
+        const lg = ctx.createRadialGradient(lx, ly, 2, lx, ly, 20);
+        lg.addColorStop(0, "rgba(254,240,138,0.55)"); lg.addColorStop(1, "rgba(245,158,11,0)");
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, 20, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (sf === "wait_for_u" || sf === "st_lucia") {
+      // Warm sunset-gold & ocean-teal rain ripples
+      const rg = ctx.createLinearGradient(0, 0, W, H);
+      rg.addColorStop(0, "rgba(251,146,60,0.2)"); rg.addColorStop(1, "rgba(20,184,166,0.22)");
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+    } else if (sf === "keep_burnin") {
+      // Roaring amber-gold fire glow + soaring sparks
+      const fg = ctx.createLinearGradient(0, H * 0.4, 0, H);
+      fg.addColorStop(0, "rgba(0,0,0,0)"); fg.addColorStop(1, "rgba(245,158,11,0.34)");
+      ctx.fillStyle = fg; ctx.fillRect(0, H * 0.4, W, H * 0.6);
+    } else if (sf === "photo_copied") {
+      // Sweeping stark white-red photocopier scanner beam
+      const sx = ((t * 210) % (W + 80)) - 40;
+      const sg = ctx.createLinearGradient(sx - 28, 0, sx + 28, 0);
+      sg.addColorStop(0, "rgba(255,255,255,0)"); sg.addColorStop(0.5, "rgba(248,113,113,0.36)"); sg.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = sg; ctx.fillRect(sx - 28, 0, 56, H);
+    }
   }
 
   // Draw swinging gold Cuban-link chain + iced-out diamond "Slatt" pendant!
@@ -623,7 +1240,8 @@
     const cin = state.cinematic;
     if (!cin) return false;
     const sc = cin.scene;
-    if (!["carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "thug_slatt_king", "wayne_lighter", "wayne_martian", "asap_fashion", "asap_longlive", "asap_wild", "asap_livelove", "asap_purple", "asap_testing", "asap_testing_hard", "asap_electric", "asap_ruby"].includes(sc)) {
+    const isFuture = Boolean(sc && sc.startsWith("future_"));
+    if (!isFuture && !["carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "thug_slatt_king", "wayne_lighter", "wayne_martian", "asap_fashion", "asap_longlive", "asap_wild", "asap_livelove", "asap_purple", "asap_testing", "asap_testing_hard", "asap_electric", "asap_ruby"].includes(sc)) {
       return false; // Let BorderFX draw the 100-effect border on top of our cinematic background!
     }
 
@@ -821,6 +1439,8 @@
           ctx.fillStyle = i % 3 === 0 ? "#f43f5e" : "#e2e8f0"; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 8; ctx.fill();
         }
       }
+    } else if (isFuture) {
+      drawFutureForeground(ctx, bx, by, bw, bh, br, dt, time, cin, playing);
     }
 
     for (let i = bats.length - 1; i >= 0; i--) {
@@ -840,6 +1460,120 @@
     }
     ctx.restore();
     return true;
+  }
+
+  function drawFutureForeground(ctx, bx, by, bw, bh, br, dt, time, cin, playing) {
+    const sc = cin.scene;
+    const sf = cin.songFx || "album_sig";
+    const v = cin.seedVar || 0.5;
+    const t = playing ? time : 1.2;
+
+    // Album-specific signature palette for border glow & orbiting tracers
+    const themes = {
+      future_pluto:       ["#38bdf8", "#a855f7", "#e0f2fe"],
+      future_honest:      ["#facc15", "#f59e0b", "#fef9c3"],
+      future_monster:     ["#dc2626", "#9333ea", "#fca5a5"],
+      future_beastmode:   ["#facc15", "#38bdf8", "#fef08a"],
+      future_56nights:    ["#a855f7", "#10b981", "#e9d5ff"],
+      future_ds2:         ["#06b6d4", "#a855f7", "#ec4899"],
+      future_purplereign: ["#9333ea", "#c084fc", "#f5d0fe"],
+      future_evol:        ["#ef4444", "#f97316", "#fde047"],
+      future_future:      ["#e4e4e7", "#71717a", "#ffffff"],
+      future_hndrxx:      ["#f8fafc", "#c4b5fd", "#e2e8f0"],
+      future_bm2:         ["#ef4444", "#facc15", "#fecaca"],
+      future_wizrd:       ["#10b981", "#a855f7", "#6ee7b7"],
+      future_saveme:      ["#e879f9", "#38bdf8", "#f5d0fe"],
+      future_highofflife: ["#fbbf24", "#f97316", "#fef3c7"],
+      future_inly:        ["#e2e8f0", "#f59e0b", "#38bdf8"],
+      future_mixtapepluto:["#c084fc", "#f43f5e", "#fde047"],
+    };
+    const [c1, c2, c3] = themes[sc] || ["#a855f7", "#06b6d4", "#ffffff"];
+
+    // 1. Sleek dual-tone album perimeter frame
+    const bg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+    bg.addColorStop(0, c1); bg.addColorStop(0.5, c2); bg.addColorStop(1, c3);
+    rr(ctx, bx, by, bw, bh, br);
+    ctx.strokeStyle = bg; ctx.globalAlpha = 0.44; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // 2. Orbiting glowing tracers around the card edge (speed & count varied per song!)
+    const tracerCount = sf === "seven_rings" ? 7 : (sf === "speed_night" ? 4 : (2 + (cin.variant % 2)));
+    const spd = (sf === "speed_night" ? 0.24 : 0.085 + v * 0.06) * (playing ? 1 : 0);
+    for (let k = 0; k < tracerCount; k++) {
+      const head = (t * spd + k / tracerCount) % 1;
+      ctx.beginPath();
+      const tailSteps = sf === "seven_rings" ? 10 : 18;
+      for (let s = 0; s < tailSteps; s++) {
+        const pt = ptOnRect(head - s * 0.0045, bx, by, bw, bh, br);
+        s === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = k % 2 === 0 ? c1 : c2;
+      ctx.lineWidth = sf === "seven_rings" ? 2.4 : 2.1;
+      ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 11; ctx.stroke();
+      const tip = ptOnRect(head, bx, by, bw, bh, br);
+      if (sf === "seven_rings") {
+        ctx.beginPath(); ctx.arc(tip.x, tip.y, 4.2, 0, Math.PI * 2);
+        ctx.strokeStyle = "#fde047"; ctx.lineWidth = 1.4; ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(tip.x, tip.y, 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff"; ctx.fill();
+      }
+    }
+    ctx.shadowBlur = 0;
+
+    // 3. Album & Song signature foreground accents
+    if (sc === "future_ds2" || sc === "future_purplereign" || sf === "codeine_crazy" || sf === "drought") {
+      // Glossy dripping purple / cyan lean droplets hanging along the top edge of the card!
+      for (const d of drips) {
+        const x = bx + br + d.pos * (bw - br * 2);
+        const drop = d.len + Math.sin(t * (1.2 + v * 0.4) + d.phase) * 5;
+        const dg = ctx.createLinearGradient(x, by, x, by + drop);
+        dg.addColorStop(0, sc === "future_ds2" ? "#06b6d4" : "#9333ea");
+        dg.addColorStop(1, sf === "codeine_crazy" ? "#e879f9" : "#a855f7");
+        ctx.fillStyle = dg;
+        ctx.beginPath();
+        ctx.moveTo(x - d.w * 0.48, by);
+        ctx.quadraticCurveTo(x - d.w * 0.16, by + drop * 0.72, x, by + drop);
+        ctx.quadraticCurveTo(x + d.w * 0.16, by + drop * 0.72, x + d.w * 0.48, by);
+        ctx.closePath(); ctx.fill();
+      }
+    } else if (sc === "future_evol" || sf === "low_life") {
+      // Burning crimson rose emblems pinned on top corners + drifting fire embers!
+      drawBurningRose(ctx, bx + 6, by + 6, 11, t, 0.9);
+      drawBurningRose(ctx, bx + bw - 6, by + 6, 11, t + 1.2, 0.9);
+    } else if (sc === "future_pluto" || sc === "future_mixtapepluto") {
+      // Mini ringed Pluto badge orbiting the top-right corner!
+      drawPlutoPlanet(ctx, bx + bw - 8, by + 8, 9, t * 1.4, c1, c2, c3);
+    } else if (sf === "diamonds" || sc === "future_honest" || sc === "future_highofflife") {
+      // Sparkling faceted diamond corner glints
+      drawDiamondPrism(ctx, bx + 8, by + 8, 7.5, t * 0.9, c1);
+      drawDiamondPrism(ctx, bx + bw - 8, by + 8, 7.5, -t * 0.9, c3);
+    } else if (sf === "katana") {
+      // Periodic diagonal golden katana slash flash across corner
+      if (playing && Math.sin(t * 4.2) > 0.84) {
+        ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 2.4; ctx.shadowColor = "#facc15"; ctx.shadowBlur = 14;
+        ctx.beginPath(); ctx.moveTo(bx + bw - 48, by - 6); ctx.lineTo(bx + bw + 8, by + 50); ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+    } else if (sf === "tracers") {
+      // Metallic spark bursts along the edge
+      if (playing && Math.random() < 0.32) {
+        const pt = ptOnRect(Math.random(), bx, by, bw, bh, br);
+        fgParts.push({ x: pt.x, y: pt.y, vx: (Math.random() - 0.5) * 45, vy: -(12 + Math.random() * 25), life: 0.9, r: 2.3, c: Math.random() < 0.5 ? "#fde047" : "#fb923c" });
+      }
+    }
+
+    // Subtle rising ambient stardust particles matched to album palette
+    if (playing && Math.random() < 0.22) {
+      const pt = ptOnRect(Math.random(), bx, by, bw, bh, br);
+      fgParts.push({
+        x: pt.x, y: pt.y,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -(7 + Math.random() * 14),
+        life: 0.95, r: 2.1,
+        c: Math.random() < 0.5 ? c1 : c3
+      });
+    }
   }
 
   // Special Progress Bars (Concorde Mach Cone, Carti Vampire Fangs, Carti/Yeezus Rage Waveform, Don Toliver OCTANE Nitrous)
@@ -1107,9 +1841,131 @@
         ctx.fill();
         ctx.restore();
       }
+    } else if (mode.startsWith("future_")) {
+      drawFutureBar(ctx, w, h, mid, ex, ratio, time, mode, playing, state);
     }
     ctx.restore();
     return true;
+  }
+
+  function drawFutureBar(ctx, w, h, mid, ex, ratio, time, mode, playing, state) {
+    const t = playing ? time : 1.0;
+    if (mode === "future_lean") {
+      // Glossy purple-cyan swirling liquid bar + rising Sprite fizz bubbles!
+      const g = ctx.createLinearGradient(4, 0, ex, 0);
+      g.addColorStop(0, "#581c87"); g.addColorStop(0.5, "#a855f7"); g.addColorStop(0.85, "#06b6d4"); g.addColorStop(1, "#f0abfc");
+      ctx.beginPath();
+      for (let x = 4; x <= ex; x += 4) {
+        const y = mid + (playing ? Math.sin(x * 0.08 - t * 6.5) * 1.6 : 0);
+        x === 4 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = g; ctx.lineWidth = 4.6; ctx.shadowColor = "#a855f7"; ctx.shadowBlur = 12; ctx.stroke();
+      ctx.shadowBlur = 0;
+      // Rising Sprite fizz bubbles along the bar
+      for (let b = 0; b < 7; b++) {
+        const bx = 12 + ((b * 47 + t * 22) % Math.max(16, ex - 16));
+        const by = mid - ((t * 14 + b * 5) % 9);
+        ctx.fillStyle = b % 2 === 0 ? "rgba(224,242,254,0.85)" : "rgba(240,171,252,0.8)";
+        ctx.beginPath(); ctx.arc(bx, by, 1.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#f5d0fe"; ctx.shadowColor = "#e879f9"; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(ex, mid, 4.4, 0, Math.PI * 2); ctx.fill();
+    } else if (mode === "future_pluto") {
+      const isMix = state.cinematic?.scene === "future_mixtapepluto";
+      const g = ctx.createLinearGradient(4, 0, ex, 0);
+      g.addColorStop(0, isMix ? "#581c87" : "#1e3a8a");
+      g.addColorStop(0.6, isMix ? "#c084fc" : "#38bdf8");
+      g.addColorStop(1, isMix ? "#f43f5e" : "#ffffff");
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+      ctx.strokeStyle = g; ctx.lineWidth = 3.8; ctx.shadowColor = isMix ? "#c084fc" : "#38bdf8"; ctx.shadowBlur = 12; ctx.stroke();
+      drawPlutoPlanet(ctx, ex, mid, 5.4, t * 2.2, isMix ? "#c084fc" : "#38bdf8", isMix ? "#4c1d95" : "#1e1b4b", isMix ? "#f43f5e" : "#e0f2fe");
+    } else if (mode === "future_gold") {
+      const g = ctx.createLinearGradient(4, 0, ex, 0);
+      g.addColorStop(0, "#78350f"); g.addColorStop(0.65, "#f59e0b"); g.addColorStop(1, "#fef08a");
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+      ctx.strokeStyle = g; ctx.lineWidth = 4.2; ctx.shadowColor = "#facc15"; ctx.shadowBlur = 12; ctx.stroke();
+      drawDiamondPrism(ctx, ex, mid, 6.4, t * 2.1, "#fef08a");
+    } else if (mode === "future_monster") {
+      ctx.beginPath(); ctx.moveTo(4, mid);
+      const segs = Math.max(10, Math.floor(ex / 8));
+      for (let i = 1; i <= segs; i++) {
+        const px = 4 + ((ex - 4) * i) / segs;
+        ctx.lineTo(px, mid + (playing ? Math.sin(i * 2.4 - t * 18) * 3.8 : 0));
+      }
+      const g = ctx.createLinearGradient(4, 0, ex, 0);
+      g.addColorStop(0, "#581c87"); g.addColorStop(0.6, "#dc2626"); g.addColorStop(1, "#fca5a5");
+      ctx.strokeStyle = g; ctx.lineWidth = 3.2; ctx.shadowColor = "#dc2626"; ctx.shadowBlur = 12; ctx.stroke();
+    } else if (mode === "future_keys") {
+      // Zaytoven glowing segmented piano-key progress bar
+      const is2 = state.cinematic?.scene === "future_bm2";
+      const keyW = 10, count = Math.floor((ex - 4) / keyW);
+      for (let k = 0; k <= count; k++) {
+        const kx = 4 + k * keyW;
+        const glow = playing ? (0.65 + 0.35 * Math.sin(t * 7 - k * 0.5)) : 0.7;
+        ctx.fillStyle = k % 3 === 0 ? (is2 ? "#ef4444" : "#facc15") : `rgba(255,255,255,${glow})`;
+        ctx.fillRect(kx, mid - 3.5, 7, 7);
+      }
+    } else if (mode === "future_56") {
+      const g = ctx.createLinearGradient(4, 0, ex, 0);
+      g.addColorStop(0, "#581c87"); g.addColorStop(0.6, "#10b981"); g.addColorStop(1, "#e9d5ff");
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+      ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.shadowColor = "#10b981"; ctx.shadowBlur = 11; ctx.stroke();
+      // Glowing crescent moon tip
+      ctx.save(); ctx.translate(ex, mid);
+      ctx.fillStyle = "#fef08a"; ctx.shadowColor = "#fef08a"; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#090a12"; ctx.shadowBlur = 0;
+      ctx.beginPath(); ctx.arc(2.5, -1, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (mode === "future_evol") {
+      const g = ctx.createLinearGradient(4, 0, ex, 0);
+      g.addColorStop(0, "#7f1d1d"); g.addColorStop(0.6, "#dc2626"); g.addColorStop(1, "#fb923c");
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+      ctx.strokeStyle = g; ctx.lineWidth = 4.4; ctx.shadowColor = "#ef4444"; ctx.shadowBlur = 14; ctx.stroke();
+      drawBurningRose(ctx, ex, mid, 6.8, t * 2, 1);
+    } else if (mode === "future_flute") {
+      // Smooth undulating monochrome-gold flute soundwave ribbon
+      ctx.beginPath();
+      for (let x = 4; x <= ex; x += 4) {
+        const y = mid + (playing ? Math.sin(x * 0.09 - t * 8) * 3.1 : 0);
+        x === 4 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      const g = ctx.createLinearGradient(4, 0, ex, 0);
+      g.addColorStop(0, "#71717a"); g.addColorStop(0.7, "#ffffff"); g.addColorStop(1, "#fef08a");
+      ctx.strokeStyle = g; ctx.lineWidth = 3.2; ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 10; ctx.stroke();
+      ctx.fillStyle = "#fef08a"; ctx.font = "700 13px serif";
+      ctx.fillText("♪", ex - 2, mid - 3);
+    } else if (mode === "future_hndrxx") {
+      const g = ctx.createLinearGradient(4, 0, ex, 0);
+      g.addColorStop(0, "rgba(226,232,240,0.45)"); g.addColorStop(0.65, "#c4b5fd"); g.addColorStop(1, "#ffffff");
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+      ctx.strokeStyle = g; ctx.lineWidth = 3.8; ctx.shadowColor = "#c4b5fd"; ctx.shadowBlur = 14; ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(ex, mid, 4.6, 0, Math.PI * 2); ctx.fill();
+    } else if (mode === "future_wizrd") {
+      const g = ctx.createLinearGradient(4, 0, ex, 0);
+      g.addColorStop(0, "#064e3b"); g.addColorStop(0.6, "#10b981"); g.addColorStop(1, "#c084fc");
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+      ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.shadowColor = "#10b981"; ctx.shadowBlur = 12; ctx.stroke();
+      ctx.save(); ctx.translate(ex, mid); ctx.rotate(t * 2.6);
+      drawFiveStar(ctx, 0, 0, 6.2, "#6ee7b7", 10);
+      ctx.restore();
+    } else if (mode === "future_saveme") {
+      // Fragile neon-magenta ECG heartbeat pulse bar
+      ctx.beginPath();
+      for (let x = 4; x <= ex; x += 5) {
+        const beat = Math.abs(((x - t * 65) % 60 + 60) % 60 - 30) < 4 ? ((x % 2 === 0 ? -1 : 1) * 5.8) : 0;
+        const y = mid + (playing ? beat : 0);
+        x === 4 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.strokeStyle = "#f472b6"; ctx.lineWidth = 2.6; ctx.shadowColor = "#e879f9"; ctx.shadowBlur = 12; ctx.stroke();
+    } else {
+      // future_chrome (I NEVER LIKED YOU liquid mercury-silver chrome bar)
+      const g = ctx.createLinearGradient(4, 0, ex, 0);
+      g.addColorStop(0, "#334155"); g.addColorStop(0.45, "#e2e8f0"); g.addColorStop(0.75, "#f59e0b"); g.addColorStop(1, "#ffffff");
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+      ctx.strokeStyle = g; ctx.lineWidth = 4.4; ctx.shadowColor = "#e2e8f0"; ctx.shadowBlur = 12; ctx.stroke();
+      drawDiamondPrism(ctx, ex, mid, 6, t * 1.8, "#ffffff");
+    }
   }
 
   window.CinematicFX = {
