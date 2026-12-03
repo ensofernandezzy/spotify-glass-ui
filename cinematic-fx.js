@@ -177,12 +177,16 @@
       return { scene: seed % 3 === 0 ? "wayne_martian" : "wayne_lighter", specialBar: null, plasticSheen: false, seedVar };
     }
 
-    // 5. YOUNG THUG (YSL Emerald Slime drips + Sp5der 4-corner webs + descending spider!)
+    // 5. YOUNG THUG (Swinging iced-out Slatt gold chain + Snake-tongue progress bar + 3 per-song variations!)
     if (artist.includes("young thug")) {
       if (album.includes("so much fun") || album.includes("slime") || /\b(slime|hot|surf|bad bad bad|ski)\b/.test(track)) {
-        return { scene: "thug_slime", specialBar: null, plasticSheen: false, seedVar };
+        return { scene: "thug_slime", specialBar: "thug_snake", plasticSheen: false, seedVar, variant: seed % 3 };
       }
-      return { scene: seed % 2 === 0 ? "thug_sp5der" : "thug_slime", specialBar: null, plasticSheen: false, seedVar };
+      if (album.includes("jeffery") || album.includes("punk") || album.includes("business") || /\b(wyclef|sp5der|harambe|kanye west)\b/.test(track)) {
+        return { scene: "thug_sp5der", specialBar: "thug_snake", plasticSheen: false, seedVar, variant: (seed % 3) };
+      }
+      const scenes = ["thug_slatt_king", "thug_slime", "thug_sp5der"];
+      return { scene: scenes[seed % 3], specialBar: "thug_snake", plasticSheen: false, seedVar, variant: seed % 3 };
     }
 
     // 6. TRAVIS SCOTT (Astroworld portal vortex, Utopia desert storm, Rodeo/Birds!)
@@ -302,12 +306,101 @@
     ctx.restore();
   }
 
+  // Draw swinging gold Cuban-link chain + iced-out diamond "Slatt" pendant!
+  function drawSlattChain(ctx, anchorX, anchorY, length, swingAngle, time) {
+    ctx.save();
+    ctx.translate(anchorX, anchorY);
+    ctx.rotate(swingAngle);
+
+    // Cuban link gold chain segments
+    const links = Math.max(5, Math.floor(length / 5.5));
+    for (let i = 0; i < links; i++) {
+      const ly = i * 5.2;
+      ctx.strokeStyle = i % 2 === 0 ? "#facc15" : "#d97706";
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.ellipse(0, ly + 2.5, 2.3, 3.2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Iced-out cursive "Slatt" gold & diamond pendant at bottom of chain
+    const py = links * 5.2 + 8;
+    ctx.shadowColor = "#facc15";
+    ctx.shadowBlur = 10;
+    ctx.font = "italic 900 13px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    // Gold backing
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = "#ca8a04";
+    ctx.strokeText("Slatt", 0, py);
+    // Diamond-white iced fill
+    const dg = ctx.createLinearGradient(-18, py - 6, 18, py + 6);
+    dg.addColorStop(0, "#ffffff");
+    dg.addColorStop(0.5, "#fef08a");
+    dg.addColorStop(1, "#ffffff");
+    ctx.fillStyle = dg;
+    ctx.fillText("Slatt", 0, py);
+
+    // Twinkling diamond sparkles on the pendant
+    const glintX = Math.sin(time * 3.8) * 14;
+    const glintA = 0.4 + Math.abs(Math.sin(time * 5.5)) * 0.6;
+    ctx.globalAlpha = glintA;
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(glintX - 4, py - 2); ctx.lineTo(glintX + 4, py - 2);
+    ctx.moveTo(glintX, py - 6); ctx.lineTo(glintX, py + 2);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Draw detailed viper/snake head facing right at (x, y)
+  function drawSnakeHead(ctx, x, y, bodyCol, eyeCol) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = bodyCol;
+    ctx.shadowColor = bodyCol;
+    ctx.shadowBlur = 8;
+
+    // Diamond-shaped viper head
+    ctx.beginPath();
+    ctx.moveTo(11, 0);                 // snout tip
+    ctx.quadraticCurveTo(6, -5.5, -2, -6.2);  // upper brow
+    ctx.quadraticCurveTo(-8, -5.5, -10, -2.5); // jaw back
+    ctx.lineTo(-10, 2.5);
+    ctx.quadraticCurveTo(-8, 5.5, -2, 6.2);
+    ctx.quadraticCurveTo(6, 5.5, 11, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle darker head scale markings
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.beginPath();
+    ctx.moveTo(-2, -3); ctx.lineTo(3, 0); ctx.lineTo(-2, 3); ctx.lineTo(-6, 0); ctx.closePath();
+    ctx.fill();
+
+    // Glowing reptilian eye
+    ctx.fillStyle = eyeCol;
+    ctx.shadowColor = eyeCol;
+    ctx.shadowBlur = 6;
+    ctx.beginPath();
+    ctx.ellipse(2.5, -2.4, 2.0, 1.2, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    // Vertical slit pupil
+    ctx.fillStyle = "#09090b";
+    ctx.fillRect(2.2, -3.5, 0.7, 2.2);
+
+    ctx.restore();
+  }
+
   // Foreground character/border layer (returns true if it drew a custom cinematic border)
   function drawForeground(canvas, pad, radius, dt, time, state) {
     const cin = state.cinematic;
     if (!cin) return false;
     const sc = cin.scene;
-    if (!["carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "wayne_lighter", "wayne_martian"].includes(sc)) {
+    if (!["carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "thug_slatt_king", "wayne_lighter", "wayne_martian"].includes(sc)) {
       return false; // Let BorderFX draw the 100-effect border on top of our cinematic background!
     }
 
@@ -379,6 +472,9 @@
         ctx.closePath(); ctx.fill();
         ctx.beginPath(); ctx.arc(x, by + st, d.w * 0.4, 0, Math.PI * 2); ctx.fill();
       }
+      // Swinging iced-out Slatt chain hanging from top-right
+      const swing = playing ? Math.sin(time * (2.1 + v * 0.6)) * 0.22 : 0.04;
+      drawSlattChain(ctx, bx + bw - 54, by + 2, 34, swing, time);
     } else if (sc === "thug_sp5der") {
       rr(ctx, bx, by, bw, bh, br);
       ctx.strokeStyle = "rgba(244,114,182,0.55)"; ctx.lineWidth = 1.6; ctx.shadowColor = "#ec4899"; ctx.shadowBlur = 10; ctx.stroke();
@@ -391,6 +487,27 @@
       ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 0.9;
       ctx.beginPath(); ctx.moveTo(spX, by); ctx.lineTo(spX, spY); ctx.stroke();
       ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(spX, spY, 3.2, 0, Math.PI * 2); ctx.fill();
+      // Swinging Slatt chain hanging from top-left
+      const swing = playing ? Math.sin(time * (1.8 + v * 0.5) + 1.2) * 0.2 : -0.03;
+      drawSlattChain(ctx, bx + 54, by + 2, 32, swing, time);
+    } else if (sc === "thug_slatt_king") {
+      // Gold-emerald royal Slatt border + slithering neon snake gliding around perimeter + dual swinging Slatt chains!
+      rr(ctx, bx, by, bw, bh, br);
+      ctx.strokeStyle = "rgba(250,204,21,0.55)"; ctx.lineWidth = 1.9; ctx.shadowColor = "#facc15"; ctx.shadowBlur = 12; ctx.stroke();
+      if (playing) {
+        const hu = (time * (0.16 + v * 0.08)) % 1;
+        ctx.beginPath();
+        for (let k = 0; k < 42; k++) {
+          const pt = ptOnRect(hu - k * 0.004, bx, by, bw, bh, br);
+          const wig = Math.sin(k * 0.55 - time * 10) * 2.4;
+          k === 0 ? ctx.moveTo(pt.x + wig, pt.y + wig) : ctx.lineTo(pt.x + wig, pt.y + wig);
+        }
+        ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 3.0; ctx.shadowColor = "#22c55e"; ctx.shadowBlur = 10; ctx.stroke();
+      }
+      const sw1 = playing ? Math.sin(time * (2.0 + v * 0.5)) * 0.22 : 0.02;
+      const sw2 = playing ? Math.sin(time * (2.0 + v * 0.5) + 2.1) * 0.2 : -0.02;
+      drawSlattChain(ctx, bx + 56, by + 2, 30, sw1, time);
+      drawSlattChain(ctx, bx + bw - 56, by + 2, 34, sw2, time);
     } else if (sc === "wayne_lighter") {
       rr(ctx, bx, by, bw, bh, br);
       ctx.strokeStyle = "rgba(251,191,36,0.75)"; ctx.lineWidth = 2.1; ctx.shadowColor = "#f59e0b"; ctx.shadowBlur = 16; ctx.stroke();
@@ -490,6 +607,43 @@
         ctx.lineTo(px, mid + (playing ? Math.sin(i * 2.1 + time * 26) * 4.5 : 0));
       }
       ctx.strokeStyle = "#ff2a2a"; ctx.lineWidth = 2.8; ctx.shadowColor = "#ff1a1a"; ctx.shadowBlur = 14; ctx.stroke();
+    } else if (mode === "thug_snake") {
+      // Viper head at start (left) + extending glowing forked snake tongue across the bar!
+      const sc = state.cinematic?.scene;
+      const headCol = sc === "thug_sp5der" ? "#f472b6" : sc === "thug_slatt_king" ? "#facc15" : "#22c55e";
+      const eyeCol = sc === "thug_slatt_king" ? "#ef4444" : "#fef08a";
+      const tongueCol = sc === "thug_sp5der" ? "#fb7185" : "#ef4444";
+
+      const startX = 18;
+      const tipX = Math.max(startX + 10, Math.min(w - 10, ratio * w));
+      const flick = playing ? Math.sin(time * 16) * 2.2 : 0;
+
+      // Extending undulating snake tongue from snake mouth to current progress
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(startX, mid);
+      for (let x = startX; x <= tipX - 7; x += 5) {
+        const wave = playing ? Math.sin(x * 0.08 - time * 12) * 1.4 : 0;
+        ctx.lineTo(x, mid + wave);
+      }
+      ctx.strokeStyle = tongueCol;
+      ctx.lineWidth = 2.6;
+      ctx.shadowColor = tongueCol;
+      ctx.shadowBlur = playing ? 11 : 4;
+      ctx.stroke();
+
+      // Iconic forked V-shaped tongue tips flicking at the end!
+      ctx.beginPath();
+      ctx.moveTo(tipX - 7, mid + flick * 0.3);
+      ctx.lineTo(tipX + 2, mid - 4.2 + flick);
+      ctx.moveTo(tipX - 7, mid + flick * 0.3);
+      ctx.lineTo(tipX + 2, mid + 4.2 + flick);
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+      ctx.restore();
+
+      // Snake head anchored at the start of the bar
+      drawSnakeHead(ctx, 11, mid, headCol, eyeCol);
     } else if (mode === "octane") {
       const g = ctx.createLinearGradient(0, 0, ex, 0);
       g.addColorStop(0, "#4c1d95"); g.addColorStop(0.75, "#38bdf8"); g.addColorStop(1, "#ffffff");
