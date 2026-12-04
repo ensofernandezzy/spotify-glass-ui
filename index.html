@@ -153,6 +153,61 @@
     .lore-fact { padding:10px 12px; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); }
     .lore-fk { font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:rgba(255,255,255,.48); font-weight:700; }
     .lore-fv { font-size:12.5px; font-weight:700; color:#fff; margin-top:3px; }
+    @keyframes dnaDash { to { stroke-dashoffset:-24; } }
+    .dna-wrap {
+      border-radius:16px; padding:15px 16px; background:rgba(7,8,13,.72);
+      border:1px solid rgba(255,255,255,.11); display:flex; flex-direction:column; gap:11px;
+    }
+    .dna-hdr {
+      display:flex; justify-content:space-between; align-items:center; gap:8px;
+      font-family:monospace; font-size:10px; font-weight:800; letter-spacing:.12em; color:rgba(255,255,255,.55);
+    }
+    .dna-row { display:flex; align-items:center; gap:12px; }
+    .dna-samples { flex:1.3; min-width:0; display:flex; flex-direction:column; gap:8px; }
+    .dna-card {
+      display:flex; align-items:center; gap:11px; padding:10px 12px; border-radius:12px;
+      background:linear-gradient(145deg, rgba(28,31,42,.92), rgba(16,18,24,.96));
+      border:1px solid rgba(255,255,255,.14); cursor:pointer; transition:all .16s ease;
+    }
+    .dna-card:hover { transform:translateY(-2px); border-color:#1ed760; box-shadow:0 10px 24px rgba(0,0,0,.45), 0 0 18px rgba(30,215,96,.22); }
+    .dna-thumb {
+      width:40px; height:40px; border-radius:9px; flex-shrink:0; object-fit:cover;
+      background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+      display:flex; align-items:center; justify-content:center; font-size:16px; color:#fde047;
+    }
+    .dna-meta { flex:1; min-width:0; }
+    .dna-yr { font-family:monospace; font-size:9.5px; font-weight:800; color:var(--accent); letter-spacing:.08em; }
+    .dna-name { font-size:13.5px; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px; }
+    .dna-art { font-size:11px; color:rgba(255,255,255,.64); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .dna-play {
+      flex-shrink:0; width:30px; height:30px; border-radius:50%;
+      background:rgba(30,215,96,.18); border:1px solid rgba(30,215,96,.52); color:#4ade80;
+      display:flex; align-items:center; justify-content:center; font-size:11px; transition:all .15s;
+    }
+    .dna-card:hover .dna-play { background:#1ed760; color:#05130a; }
+    .dna-arrow { flex-shrink:0; width:44px; display:flex; flex-direction:column; align-items:center; gap:2px; }
+    .dna-arrow svg { width:42px; height:20px; overflow:visible; }
+    .dna-arrow path { stroke:var(--accent); stroke-width:2.1; fill:none; stroke-dasharray:6 6; animation:dnaDash 1s linear infinite; }
+    .dna-arrow span { font-family:monospace; font-size:8px; color:rgba(255,255,255,.45); }
+    .dna-target {
+      flex:.88; min-width:0; padding:11px 12px; border-radius:12px;
+      background:rgba(255,255,255,.05); border:1px solid color-mix(in srgb, var(--accent) 55%, rgba(255,255,255,.2));
+    }
+    .dna-t-lbl { font-family:monospace; font-size:9px; font-weight:850; color:var(--accent); letter-spacing:.1em; }
+    .dna-t-name { font-size:13.5px; font-weight:850; color:#fff; margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .dna-t-art { font-size:11px; color:rgba(255,255,255,.65); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .dna-empty {
+      display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px;
+      border-radius:11px; background:rgba(255,255,255,.035); border:1px dashed rgba(255,255,255,.15);
+      font-size:12px; color:rgba(255,255,255,.68);
+    }
+    .dna-ws-btn {
+      padding:5px 10px; border-radius:8px; border:1px solid rgba(255,255,255,.2);
+      background:rgba(255,255,255,.08); color:#fff; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap;
+      text-decoration:none;
+    }
+    .dna-ws-btn:hover { background:rgba(255,255,255,.18); }
+    @media (max-width:600px) { .dna-row { flex-direction:column; align-items:stretch; } .dna-arrow { width:100%; transform:rotate(90deg); height:28px; } }
     .bs-banner {
       position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:25;
       padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; letter-spacing:.06em;
@@ -739,6 +794,7 @@
         </div>
         <p id="loreStory" class="lore-story"></p>
         <div id="loreFacts" class="lore-facts"></div>
+        <div id="loreDnaWrap" class="dna-wrap"></div>
       </div>
     </div>
 
@@ -2048,6 +2104,217 @@
       return null;
     }
 
+    const CURATED_SAMPLES = [
+      { rx: /all\s+the\s+love|gas\s+chambers/i, art: /kanye|\bye\b|troutman|yzy/i, samples: [{ year: "1963", name: "Fayek Alaya", artist: "Fairuz" }] },
+      { rx: /cocaine\s+nose/i, art: /carti/i, samples: [{ year: "2004", name: "Only U", artist: "Ashanti" }] },
+      { rx: /evil\s*j[0o]rdan/i, art: /carti/i, samples: [{ year: "1995", name: "Scientist", artist: "Dopplereffekt" }, { year: "2023", name: "Popular", artist: "The Weeknd" }] },
+      { rx: /\bcrank\b/i, art: /carti/i, samples: [{ year: "2012", name: "Fuck Taylor Gang", artist: "SpaceGhostPurrp" }] },
+      { rx: /like\s+weezy/i, art: /carti/i, samples: [{ year: "2009", name: "Bend Over", artist: "Rich Kidz" }] },
+      { rx: /backd[0o]{2}r/i, art: /carti/i, samples: [{ year: "1998", name: "Mutual Feeling", artist: "Beverley Knight" }] },
+      { rx: /mask\s+off/i, art: /future/i, samples: [{ year: "1976", name: "Prison Song", artist: "Tommy Butler" }] },
+      { rx: /\bstronger\b/i, art: /kanye|\bye\b/i, samples: [{ year: "2001", name: "Harder, Better, Faster, Stronger", artist: "Daft Punk" }] },
+      { rx: /through\s+the\s+wire/i, art: /kanye|\bye\b/i, samples: [{ year: "1984", name: "Through the Fire", artist: "Chaka Khan" }] },
+      { rx: /bound\s+2/i, art: /kanye|\bye\b/i, samples: [{ year: "1971", name: "Bound", artist: "Ponderosa Twins Plus One" }] },
+      { rx: /new\s+slaves/i, art: /kanye|\bye\b/i, samples: [{ year: "1969", name: "Gyöngyhajú lány", artist: "Omega" }] },
+      { rx: /money\s+trees/i, art: /kendrick/i, samples: [{ year: "2010", name: "Silver Soul", artist: "Beach House" }] },
+      { rx: /duckworth/i, art: /kendrick/i, samples: [{ year: "2015", name: "Atari", artist: "Hiatus Kaiyote" }] },
+      { rx: /sicko\s+mode/i, art: /travis/i, samples: [{ year: "1994", name: "Gimme the Loot", artist: "The Notorious B.I.G." }] },
+      { rx: /father\s+stretch/i, art: /kanye|\bye\b/i, samples: [{ year: "1976", name: "Father I Stretch My Hands", artist: "Pastor T.L. Barrett" }] },
+      { rx: /devil\s+in\s+a\s+new\s+dress/i, art: /kanye|\bye\b/i, samples: [{ year: "1970", name: "Will You Love Me Tomorrow", artist: "Smokey Robinson" }] },
+      { rx: /gold\s+digger/i, art: /kanye|\bye\b/i, samples: [{ year: "1954", name: "I Got a Woman", artist: "Ray Charles" }] },
+      { rx: /jesus\s+walks/i, art: /kanye|\bye\b/i, samples: [{ year: "1997", name: "Walk with Me", artist: "ARC Choir" }] },
+      { rx: /all\s+falls\s+down/i, art: /kanye|\bye\b/i, samples: [{ year: "2002", name: "Mystery of Iniquity", artist: "Lauryn Hill" }] },
+      { rx: /wait\s+for\s+u/i, art: /future/i, samples: [{ year: "2020", name: "Higher", artist: "Tems" }] },
+    ];
+    const sampleDnaCache = new Map();
+
+    async function fetchWikiSamplesFallback(trackName, primaryArtist) {
+      try {
+        const q = `"${trackName}" ${primaryArtist} song`;
+        const sr = await fetch("https://en.wikipedia.org/w/api.php?action=query&list=search&srlimit=2&srsearch=" + encodeURIComponent(q) + "&format=json&origin=*");
+        if (!sr.ok) return [];
+        const sd = await sr.json();
+        const title = sd.query?.search?.[0]?.title;
+        if (!title) return [];
+        const er = await fetch("https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exchars=2400&titles=" + encodeURIComponent(title) + "&format=json&origin=*");
+        if (!er.ok) return [];
+        const ed = await er.json();
+        const txt = Object.values(ed.query?.pages || {})[0]?.extract || "";
+        const found = [];
+        const rx = /samples?\s+(?:the\s+(?:(\d{4})\s+)?song\s+)?"([^"]{2,60})"\s+by\s+([A-Z][A-Za-z0-9\s.&'-]{1,42})/gi;
+        let m;
+        while ((m = rx.exec(txt)) !== null && found.length < 3) {
+          const cleanArt = m[3].replace(/[.,;].*$/, "").trim();
+          found.push({ year: m[1] || "", name: m[2].trim(), artist: cleanArt });
+        }
+        return found;
+      } catch { return []; }
+    }
+
+    async function playSampleOnEnesify(sample) {
+      if (!sample || !sample.name) return;
+      showToast(`🔍 Spotify'da aranıyor: ${sample.artist ? sample.artist + " — " : ""}${sample.name}`);
+      const q1 = `${sample.name} ${sample.artist || ""}`.trim();
+      let res = await spApi(`search?q=${encodeURIComponent(q1)}&type=track&limit=3`);
+      if (res.status === 429) {
+        showToast(`⏳ Spotify hız limiti (${res.retryAfter || 10}sn), birazdan tekrar dene.`);
+        return;
+      }
+      let hit = res.ok ? res.data?.tracks?.items?.[0] : null;
+      if (!hit && sample.artist) {
+        res = await spApi(`search?q=${encodeURIComponent(sample.name)}&type=track&limit=3`);
+        hit = res.ok ? res.data?.tracks?.items?.[0] : null;
+      }
+      if (!hit || !hit.uri) {
+        showToast(`Spotify'da bulunamadı: ${sample.artist ? sample.artist + " — " : ""}${sample.name}`);
+        return;
+      }
+      $("loreOverlay").classList.add("hidden");
+      await playOnStandalone({ trackUri: hit.uri });
+      const artNames = (hit.artists || []).map(a => a.name).join(", ");
+      showToast(`▶ Sample başlatıldı: ${hit.name}${artNames ? " — " + artNames : ""}`);
+    }
+
+    function renderSampleDnaBox(trackName, artists, samples, sourceLabel, loading) {
+      const wrap = $("loreDnaWrap");
+      if (!wrap) return;
+      wrap.innerHTML = "";
+
+      const hdr = document.createElement("div");
+      hdr.className = "dna-hdr";
+      const leftH = document.createElement("span");
+      leftH.textContent = "🧬 SAMPLE DNA";
+      const rightH = document.createElement("span");
+      rightH.textContent = loading ? "ARANIYOR..." : (samples.length ? `${sourceLabel} · TIKLA & ÇAL` : sourceLabel);
+      hdr.append(leftH, rightH);
+      wrap.appendChild(hdr);
+
+      if (loading) {
+        const ld = document.createElement("div");
+        ld.className = "dna-empty";
+        ld.textContent = "Genius & müzik arşivinden ana sample kontrol ediliyor...";
+        wrap.appendChild(ld);
+        return;
+      }
+
+      if (!samples || !samples.length) {
+        const emp = document.createElement("div");
+        emp.className = "dna-empty";
+        const sp = document.createElement("span");
+        sp.textContent = "Bu şarkı için kayıtlı bir sample bulunamadı (orijinal beste).";
+        const a = document.createElement("a");
+        a.className = "dna-ws-btn";
+        a.href = "https://www.whosampled.com/search/?q=" + encodeURIComponent(`${trackName} ${(artists || "").split(",")[0].trim()}`);
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.textContent = "🔎 WhoSampled'da Bak";
+        emp.append(sp, a);
+        wrap.appendChild(emp);
+        return;
+      }
+
+      const row = document.createElement("div");
+      row.className = "dna-row";
+      const sCol = document.createElement("div");
+      sCol.className = "dna-samples";
+
+      samples.slice(0, 4).forEach((s) => {
+        const card = document.createElement("div");
+        card.className = "dna-card";
+        card.title = "Spotify'da varsa direkt Enesify'da çal";
+
+        if (s.cover) {
+          const img = document.createElement("img");
+          img.className = "dna-thumb";
+          img.src = s.cover;
+          img.alt = "";
+          card.appendChild(img);
+        } else {
+          const disc = document.createElement("div");
+          disc.className = "dna-thumb";
+          disc.textContent = "♪";
+          card.appendChild(disc);
+        }
+
+        const meta = document.createElement("div");
+        meta.className = "dna-meta";
+        const yr = document.createElement("div");
+        yr.className = "dna-yr";
+        yr.textContent = s.year ? `${s.year} · ANA SAMPLE` : "ANA SAMPLE";
+        const nm = document.createElement("div");
+        nm.className = "dna-name";
+        nm.textContent = s.name;
+        const ar = document.createElement("div");
+        ar.className = "dna-art";
+        ar.textContent = s.artist || "Bilinmeyen Sanatçı";
+        meta.append(yr, nm, ar);
+
+        const pb = document.createElement("div");
+        pb.className = "dna-play";
+        pb.textContent = "▶";
+
+        card.append(meta, pb);
+        card.onclick = () => playSampleOnEnesify(s);
+        sCol.appendChild(card);
+      });
+
+      const arr = document.createElement("div");
+      arr.className = "dna-arrow";
+      arr.innerHTML = `<svg viewBox="0 0 42 20"><path d="M2 10 L34 10 M28 4 L36 10 L28 16"/></svg><span>SAMPLE</span>`;
+
+      const tgt = document.createElement("div");
+      tgt.className = "dna-target";
+      const tl = document.createElement("div"); tl.className = "dna-t-lbl"; tl.textContent = "★ ÇALAN ŞARKI";
+      const tn = document.createElement("div"); tn.className = "dna-t-name"; tn.textContent = trackName;
+      const ta = document.createElement("div"); ta.className = "dna-t-art"; ta.textContent = artists || "";
+      tgt.append(tl, tn, ta);
+
+      row.append(sCol, arr, tgt);
+      wrap.appendChild(row);
+    }
+
+    async function loadSampleDna(trackName, artists) {
+      const key = `${(trackName || "").toLowerCase()}|${(artists || "").split(",")[0].trim().toLowerCase()}`;
+      if (sampleDnaCache.has(key)) {
+        const c = sampleDnaCache.get(key);
+        renderSampleDnaBox(trackName, artists, c.samples, c.src, false);
+        return;
+      }
+
+      // 1. Instant curated exact match (e.g. brand-new 2025/2026 releases)
+      for (const item of CURATED_SAMPLES) {
+        if (item.rx.test(trackName || "") && item.art.test(artists || "")) {
+          const entry = { samples: item.samples, src: "ARŞİV + GENIUS" };
+          sampleDnaCache.set(key, entry);
+          renderSampleDnaBox(trackName, artists, entry.samples, entry.src, false);
+          return;
+        }
+      }
+
+      renderSampleDnaBox(trackName, artists, [], "", true);
+
+      // 2. Live local Genius API proxy (/api/genius-samples)
+      try {
+        const gRes = await fetch(`/api/genius-samples?track=${encodeURIComponent(trackName || "")}&artist=${encodeURIComponent(artists || "")}`);
+        if (gRes.ok) {
+          const gd = await gRes.json();
+          if (gd && gd.ok) {
+            const entry = { samples: gd.samples || [], src: "GENIUS CANLI" };
+            sampleDnaCache.set(key, entry);
+            renderSampleDnaBox(trackName, artists, entry.samples, entry.src, false);
+            return;
+          }
+        }
+      } catch { }
+
+      // 3. Seamless browser fallback via Wikipedia API (works for friends on older .exe with zero errors!)
+      const pArt = (artists || "").split(",")[0].trim();
+      const wikiSamples = await fetchWikiSamplesFallback(trackName || "", pArt);
+      const entry = { samples: wikiSamples, src: wikiSamples.length ? "WIKIPEDIA CANLI" : "ARŞİV" };
+      sampleDnaCache.set(key, entry);
+      renderSampleDnaBox(trackName, artists, entry.samples, entry.src, false);
+    }
+
     async function openLoreModal() {
       if (!state.trackId) { showToast("Önce bir şarkı çal!"); return; }
       const album = state.trackMeta.album || state.trackMeta.name;
@@ -2055,6 +2322,9 @@
       $("loreArt").src = $("coverImg").src || "";
       $("loreTitle").textContent = album;
       $("loreSub").textContent = `${artist} · ${state.trackMeta.name}`;
+
+      // Kick off Sample DNA lookup immediately in parallel!
+      loadSampleDna(state.trackMeta.name, artist);
 
       const curated = findCuratedLore(album, state.trackMeta.name);
       if (curated) {
