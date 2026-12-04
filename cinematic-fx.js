@@ -659,9 +659,8 @@
       if (album.includes("die lit") || track.includes("r.i.p.") || track.includes("long time")) {
         return { scene: "carti_dielit", specialBar: null, plasticSheen: false, seedVar };
       }
-      if (album === "music" || album.includes("i am music") || track.includes("crank") || track.includes("evilj0rdan")) {
-        return { scene: "carti_music", specialBar: null, plasticSheen: false, seedVar };
-      }
+      const iamHit = pickIamMusicTheme(track, album, seed, seedVar);
+      if (iamHit) return iamHit;
       return { scene: seed % 2 === 0 ? "carti_vamp" : "carti_sky", specialBar: "vamp_fangs", plasticSheen: false, seedVar };
     }
 
@@ -931,6 +930,8 @@
       drawAllTheLoveBg(ctx, W, H, cx, cy, dt, time, state);
     } else if (sc === "don_new_life") {
       drawNewLifeBg(ctx, W, H, cx, cy, dt, time, state);
+    } else if (sc === "iam_music") {
+      drawIamMusicBg(ctx, W, H, cx, cy, dt, time, state);
     } else if (sc && sc.startsWith("future_")) {
       drawFutureBackground(ctx, W, H, cx, cy, dt, time, cin, playing);
     }
@@ -1455,7 +1456,7 @@
     if (!cin) return false;
     const sc = cin.scene;
     const isFuture = Boolean(sc && sc.startsWith("future_"));
-    if (!isFuture && !["ye_all_the_love", "don_new_life", "carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "thug_slatt_king", "wayne_lighter", "wayne_martian", "asap_fashion", "asap_longlive", "asap_wild", "asap_livelove", "asap_purple", "asap_testing", "asap_testing_hard", "asap_electric", "asap_ruby"].includes(sc)) {
+    if (!isFuture && !["ye_all_the_love", "don_new_life", "iam_music", "carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "thug_slatt_king", "wayne_lighter", "wayne_martian", "asap_fashion", "asap_longlive", "asap_wild", "asap_livelove", "asap_purple", "asap_testing", "asap_testing_hard", "asap_electric", "asap_ruby"].includes(sc)) {
       return false; // Let BorderFX draw the 100-effect border on top of our cinematic background!
     }
 
@@ -1657,6 +1658,8 @@
       drawAllTheLoveFg(ctx, bx, by, bw, bh, br, dt, time, playing);
     } else if (sc === "don_new_life") {
       drawNewLifeFg(ctx, bx, by, bw, bh, br, dt, time, playing);
+    } else if (sc === "iam_music") {
+      drawIamMusicFg(ctx, bx, by, bw, bh, br, dt, time, playing, cin.iamMeta);
     } else if (isFuture) {
       drawFutureForeground(ctx, bx, by, bw, bh, br, dt, time, cin, playing);
     }
@@ -2063,6 +2066,8 @@
       drawAllTheLoveBar(ctx, w, h, mid, ex, time, playing, state);
     } else if (mode === "don_new_life") {
       drawNewLifeBar(ctx, w, h, mid, ex, time, playing);
+    } else if (mode.startsWith("iam_")) {
+      drawIamMusicBar(ctx, w, h, mid, ex, time, mode, playing, state.cinematic?.iamMeta);
     } else if (mode.startsWith("future_")) {
       drawFutureBar(ctx, w, h, mid, ex, ratio, time, mode, playing, state);
     }
@@ -2888,6 +2893,609 @@
     ctx.restore();
   }
 
+  // ========= PLAYBOI CARTI — I AM MUSIC (30 STANDARD + 4 SORRY 4 DA WAIT DELUXE + ALL RED = 35 BESPOKE TRACKS!) =========
+  const IAM_TRACKS = [
+    { id: "pop_out",        rx: /\bpop\s*out\b/,                                           acc: "#ef4444", acc2: "#ffffff", bg1: "#140608", bg2: "#1f090c", bar: "iam_distortion" },
+    { id: "crush",          rx: /\bcrush\b/,                                               acc: "#f59e0b", acc2: "#ef4444", bg1: "#120c05", bg2: "#1c1208", bar: "iam_2024" },
+    { id: "k_pop",          rx: /\b(k[\s-]*pop|ketamine)\b/,                               acc: "#22d3ee", acc2: "#e4e4e7", bg1: "#061114", bg2: "#0a1c22", bar: "iam_radar" },
+    { id: "evil_jordan",    rx: /\bevil\s*j[0o]rdan\b/,                                    acc: "#dc2626", acc2: "#fbbf24", bg1: "#140507", bg2: "#210a0d", bar: "iam_swamp" },
+    { id: "mojo_jojo",      rx: /\bmojo\s*jojo\b/,                                         acc: "#a855f7", acc2: "#4ade80", bg1: "#0d0716", bg2: "#160d24", bar: "iam_swamp" },
+    { id: "philly",         rx: /\bphilly\b/,                                              acc: "#fb923c", acc2: "#e4e4e7", bg1: "#130b06", bg2: "#1e120b", bar: "iam_2024" },
+    { id: "radar",          rx: /\bradar\b/,                                               acc: "#22c55e", acc2: "#d4d4d8", bg1: "#051209", bg2: "#0a1f10", bar: "iam_radar" },
+    { id: "rather_lie",     rx: /\brather\s*lie\b/,                                        acc: "#ec4899", acc2: "#6366f1", bg1: "#140712", bg2: "#1c0d24", bar: "iam_velvet" },
+    { id: "fine_shit",      rx: /\bfine\s*shit\b/,                                         acc: "#e2e8f0", acc2: "#f472b6", bg1: "#0f0d14", bg2: "#1b1724", bar: "iam_velvet" },
+    { id: "backdoor",       rx: /\bbackd[0o]{2}r\b/,                                       acc: "#fbbf24", acc2: "#a78bfa", bg1: "#120e09", bg2: "#1c1521", bar: "iam_velvet" },
+    { id: "toxic",          rx: /\btoxic\b/,                                               acc: "#84cc16", acc2: "#a1a1aa", bg1: "#0a1106", bg2: "#141d0c", bar: "iam_radar" },
+    { id: "munyun",         rx: /\bmunyun\b/,                                              acc: "#10b981", acc2: "#fde047", bg1: "#05110c", bg2: "#0a1d15", bar: "iam_chrome" },
+    { id: "crank",          rx: /\bcrank\b/,                                               acc: "#ff2a2a", acc2: "#facc15", bg1: "#150505", bg2: "#240909", bar: "iam_distortion" },
+    { id: "charge_dem",     rx: /\bcharge\s*dem\s*hoes\b/,                                 acc: "#c084fc", acc2: "#f59e0b", bg1: "#120816", bg2: "#1d0f18", bar: "iam_chrome" },
+    { id: "good_credit",    rx: /\bgood\s*credit\b/,                                       acc: "#e4e4e7", acc2: "#10b981", bg1: "#0a0c0e", bg2: "#15191d", bar: "iam_chrome" },
+    { id: "baby_boi",       rx: /se+e+\s*you\s*baby\s*b[0o]i|\bbaby\s*b[0o]i\b/,           acc: "#38bdf8", acc2: "#e879f9", bg1: "#070c18", bg2: "#12122b", bar: "iam_arcade" },
+    { id: "wake_up_f1lthy", rx: /\bwake\s*up\s*f[1i]lthy\b/,                               acc: "#f43f5e", acc2: "#38bdf8", bg1: "#14060c", bg2: "#1e0c18", bar: "iam_distortion" },
+    { id: "jumpin",         rx: /\bjumpin['’]?\b/,                                         acc: "#d946ef", acc2: "#38bdf8", bg1: "#130719", bg2: "#210c2b", bar: "iam_arcade" },
+    { id: "twin_trim",      rx: /\btwin\s*trim\b/,                                         acc: "#f472b6", acc2: "#e2e8f0", bg1: "#120912", bg2: "#1e101f", bar: "iam_arcade" },
+    { id: "trim",           rx: /\btrim\b/,                                                acc: "#a855f7", acc2: "#f8fafc", bg1: "#0d0814", bg2: "#181024", bar: "iam_chrome" },
+    { id: "cocaine_nose",   rx: /\bcocaine\s*nose\b/,                                      acc: "#f8fafc", acc2: "#ef4444", bg1: "#0c0c10", bg2: "#18181f", bar: "iam_distortion" },
+    { id: "all_da_vibes",   rx: /\bwe\s*need\s*all\s*da\s*vibes\b/,                        acc: "#34d399", acc2: "#fbbf24", bg1: "#081210", bg2: "#141d1a", bar: "iam_velvet" },
+    { id: "olympian",       rx: /\bolympian\b/,                                            acc: "#fde047", acc2: "#e0f2fe", bg1: "#11100a", bg2: "#1d1a10", bar: "iam_arcade" },
+    { id: "opm_babi",       rx: /\b[0o]pm\s*babi\b/,                                       acc: "#ff1e42", acc2: "#ffffff", bg1: "#120407", bg2: "#1f070c", bar: "iam_distortion" },
+    { id: "like_weezy",     rx: /\blike\s*weezy\b/,                                        acc: "#facc15", acc2: "#fb923c", bg1: "#140e06", bg2: "#21160a", bar: "iam_chrome" },
+    { id: "dis_1_got_it",   rx: /\bdis\s*1\s*got\s*it\b/,                                  acc: "#ef4444", acc2: "#a1a1aa", bg1: "#100808", bg2: "#1b0e0e", bar: "iam_swamp" },
+    { id: "walk",           rx: /\bwalk\b/,                                                acc: "#f8fafc", acc2: "#71717a", bg1: "#0c0c0e", bg2: "#19191e", bar: "iam_swamp" },
+    { id: "hba",            rx: /\b(hba|h[0o]{2}dbyair)\b/,                                acc: "#dc2626", acc2: "#d4d4d8", bg1: "#0d090a", bg2: "#1a1112", bar: "iam_swamp" },
+    { id: "overly",         rx: /\boverly\b/,                                              acc: "#f97316", acc2: "#ef4444", bg1: "#150905", bg2: "#241008", bar: "iam_radar" },
+    { id: "south_atlanta",  rx: /\bsouth\s*atlanta\s*baby\b/,                              acc: "#f59e0b", acc2: "#dc2626", bg1: "#130906", bg2: "#21110a", bar: "iam_swamp" },
+    { id: "different_day",  rx: /\b(different\s*day|ur\s*the\s*moon)\b/,                   acc: "#e0f2fe", acc2: "#a78bfa", bg1: "#090b14", bg2: "#131726", bar: "iam_velvet" },
+    { id: "2024",           rx: /\b2024\b/,                                                acc: "#fbbf24", acc2: "#ef4444", bg1: "#140c06", bg2: "#22140a", bar: "iam_2024" },
+    { id: "backrooms",      rx: /\bbackr[0o]{2}ms\b/,                                      acc: "#eab308", acc2: "#71717a", bg1: "#121108", bg2: "#1e1c0e", bar: "iam_radar" },
+    { id: "fomdj",          rx: /\b(fomdj|fuck\s*on\s*my\s*dj)\b/,                         acc: "#38bdf8", acc2: "#f43f5e", bg1: "#070c14", bg2: "#131024", bar: "iam_arcade" },
+    { id: "all_red",        rx: /\ball\s*red\b/,                                           acc: "#dc2626", acc2: "#991b1b", bg1: "#180406", bg2: "#29070a", bar: "iam_2024" },
+  ];
+  const iamParts = Array.from({ length: 48 }, (_, i) => ({
+    x: (i * 0.087 + 0.02) % 1, y: (i * 0.163 + 0.05) % 1,
+    vx: ((i % 2 ? 1 : -1) * (0.02 + (i % 4) * 0.015)), vy: (0.03 + (i % 5) * 0.02),
+    r: 1.2 + (i % 4) * 0.65, ph: i * 0.8,
+  }));
+
+  function pickIamMusicTheme(track, album, seed, seedVar) {
+    const isMusicAlbum = album === "music" || album.startsWith("music ") || album.startsWith("music-") || album.startsWith("music –") || album.includes("i am music") || album.includes("sorry 4 da wait");
+    for (const cfg of IAM_TRACKS) {
+      if (cfg.rx.test(track)) {
+        return { scene: "iam_music", specialBar: cfg.bar, plasticSheen: false, seedVar, iamMeta: cfg };
+      }
+    }
+    if (isMusicAlbum) {
+      const fallback = IAM_TRACKS[seed % IAM_TRACKS.length];
+      return { scene: "iam_music", specialBar: fallback.bar, plasticSheen: false, seedVar, iamMeta: fallback };
+    }
+    return null;
+  }
+
+  function drawIamMusicBg(ctx, W, H, cx, cy, dt, time, state) {
+    const playing = state.isPlaying;
+    const t = playing ? time : 1.5;
+    const tr = (state.cinematic && state.cinematic.iamMeta) || IAM_TRACKS[0];
+    const id = tr.id;
+
+    // Brutalist faint I AM MUSIC kinetic architectural stamp behind every track
+    ctx.save();
+    ctx.font = "900 112px Impact, 'Arial Narrow', sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(255,255,255,0.03)";
+    const stamp = id === "2024" ? "2024" : (id === "opm_babi" ? "0PM BABI" : (id === "all_red" ? "ALL RED" : (id === "hba" ? "H00DBYAIR" : "I AM MUSIC")));
+    ctx.fillText(stamp, cx, cy + Math.sin(t * 0.7) * 6);
+    ctx.restore();
+
+    if (id === "pop_out") {
+      const strobe = Math.pow(0.5 + 0.5 * Math.sin(t * 10), 4);
+      if (strobe > 0.6) { ctx.fillStyle = "#ef4444"; ctx.globalAlpha = (strobe - 0.6) * 0.34; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+      for (let r = 0; r < 6; r++) {
+        const p = ((t * 0.55 + r / 6) % 1);
+        ctx.beginPath(); ctx.arc(cx, cy, 40 + p * Math.max(W, H) * 0.62, 0, Math.PI * 2);
+        ctx.strokeStyle = r % 2 === 0 ? "#ef4444" : "#ffffff"; ctx.globalAlpha = (1 - p) * 0.42; ctx.lineWidth = 3; ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else if (id === "crush") {
+      for (let i = 0; i < 7; i++) {
+        const px = W * (0.06 + i * 0.14);
+        const g = ctx.createLinearGradient(px, 0, px, H);
+        g.addColorStop(0, "rgba(245,158,11,0.34)"); g.addColorStop(0.6, "rgba(239,68,68,0.14)"); g.addColorStop(1, "transparent");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(px - 16, 0); ctx.lineTo(px + 16, 0); ctx.lineTo(px + 54, H); ctx.lineTo(px - 54, H); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(251,191,36,0.28)"; ctx.lineWidth = 2;
+      ctx.strokeRect(cx - 56, ((t * 45) % (H + 220)) - 220, 112, 200);
+    } else if (id === "k_pop") {
+      ctx.strokeStyle = "rgba(34,211,238,0.08)"; ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let r = 0; r < 7; r++) {
+        const p = 1 - ((t * 0.34 + r / 7) % 1);
+        ctx.beginPath(); ctx.arc(cx, cy, 24 + p * Math.max(W, H) * 0.56, 0, Math.PI * 2);
+        ctx.strokeStyle = r % 2 ? "#22d3ee" : "#ffffff"; ctx.globalAlpha = p * 0.38; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else if (id === "evil_jordan") {
+      ctx.font = "900 220px Impact, sans-serif"; ctx.fillStyle = "rgba(220,38,38,0.09)";
+      ctx.textAlign = "center"; ctx.fillText("23", W * 0.15, H * 0.42);
+      for (let r = 0; r < 5; r++) {
+        const p = ((t * 0.4 + r * 0.2) % 1);
+        ctx.beginPath(); ctx.ellipse(cx, cy, 50 + p * W * 0.5, 32 + p * H * 0.44, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = r % 2 ? "#fbbf24" : "#dc2626"; ctx.globalAlpha = (1 - p) * 0.4; ctx.lineWidth = 2.2; ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else if (id === "mojo_jojo") {
+      for (let b = 0; b < 4; b++) {
+        ctx.beginPath();
+        const y0 = H * (0.16 + b * 0.22);
+        for (let x = 0; x <= W; x += 18) {
+          const j = Math.sin(x * 0.05 + t * 15 + b * 2) * 26;
+          x === 0 ? ctx.moveTo(x, y0 + j) : ctx.lineTo(x, y0 + j);
+        }
+        ctx.strokeStyle = b % 2 ? "#4ade80" : "#a855f7"; ctx.globalAlpha = 0.38; ctx.lineWidth = 2.2;
+        ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 14; ctx.stroke();
+      }
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+    } else if (id === "philly") {
+      for (let i = 0; i < 18; i++) {
+        const y = H * (0.1 + (i / 18) * 0.85);
+        const len = 95 + (i % 4) * 55;
+        const x = W - (((t * (320 + (i % 3) * 140) + i * 119) % (W + len)));
+        const g = ctx.createLinearGradient(x, y, x + len, y);
+        g.addColorStop(0, "transparent"); g.addColorStop(0.75, "rgba(251,146,60,0.34)"); g.addColorStop(1, "#ffffff");
+        ctx.strokeStyle = g; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+      }
+    } else if (id === "radar") {
+      const rad = Math.min(W, H) * 0.46;
+      ctx.save(); ctx.translate(cx, cy);
+      for (let r = 1; r <= 4; r++) {
+        ctx.beginPath(); ctx.arc(0, 0, rad * (r / 4), 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(34,197,94,0.24)"; ctx.lineWidth = 1.2; ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(-rad, 0); ctx.lineTo(rad, 0); ctx.moveTo(0, -rad); ctx.lineTo(0, rad); ctx.stroke();
+      ctx.rotate(t * 1.5);
+      const sg = ctx.createRadialGradient(0, 0, 8, 0, 0, rad);
+      sg.addColorStop(0, "rgba(34,197,94,0.42)"); sg.addColorStop(1, "rgba(34,197,94,0)");
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, rad, -0.55, 0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      for (let k = 0; k < 5; k++) {
+        const a = k * 1.25 + 0.4, d = rad * (0.35 + (k % 3) * 0.25);
+        ctx.fillStyle = "#4ade80"; ctx.globalAlpha = 0.35 + Math.sin(t * 5 + k) * 0.35;
+        ctx.beginPath(); ctx.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    } else if (id === "rather_lie") {
+      for (let i = 0; i < 14; i++) {
+        const bx = ((i * 0.08 + Math.sin(t * 0.4 + i) * 0.03) % 1) * W;
+        const by = ((i * 0.19 + 0.1) % 0.85) * H;
+        const bg = ctx.createRadialGradient(bx, by, 2, bx, by, 34);
+        bg.addColorStop(0, i % 2 ? "rgba(236,72,153,0.34)" : "rgba(99,102,241,0.32)"); bg.addColorStop(1, "transparent");
+        ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, 34, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(244,114,182,0.22)"; ctx.lineWidth = 1.1;
+      for (let i = 0; i < 24; i++) {
+        const rx = (i * 53) % W, ry = (t * 280 + i * 79) % H;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 4, ry + 18); ctx.stroke();
+      }
+    } else if (id === "fine_shit") {
+      for (let w = 0; w < 5; w++) {
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 10) {
+          const y = H * (0.18 + w * 0.16) + Math.sin(x * 0.009 - t * (1.2 + w * 0.25) + w) * 28;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = w % 2 ? "rgba(244,114,182,0.26)" : "rgba(248,250,252,0.22)"; ctx.lineWidth = 2.6; ctx.stroke();
+      }
+    } else if (id === "backdoor") {
+      const slitW = 36 + Math.sin(t * 1.6) * 10;
+      const dg = ctx.createRadialGradient(W * 0.14, cy, 8, W * 0.14, cy, 240);
+      dg.addColorStop(0, "rgba(251,191,36,0.52)"); dg.addColorStop(0.45, "rgba(167,139,250,0.22)"); dg.addColorStop(1, "transparent");
+      ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(254,240,138,0.34)"; ctx.fillRect(W * 0.14 - slitW / 2, cy - 135, slitW, 270);
+      ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2; ctx.strokeRect(W * 0.14 - slitW / 2, cy - 135, slitW, 270);
+    } else if (id === "toxic") {
+      for (let i = 0; i < 6; i++) {
+        const fx = ((i * 0.18 + t * 0.04) % 1) * W, fy = H * (0.55 + (i % 3) * 0.15);
+        const fg = ctx.createRadialGradient(fx, fy, 10, fx, fy, 140);
+        fg.addColorStop(0, "rgba(132,204,22,0.28)"); fg.addColorStop(1, "transparent");
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, 140, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = "rgba(163,230,53,0.25)"; ctx.lineWidth = 1.2;
+      for (let i = 0; i < 28; i++) {
+        const rx = (i * 47 + t * 20) % W, ry = (t * 320 + i * 67) % H;
+        ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 7, ry + 20); ctx.stroke();
+      }
+    } else if (id === "munyun") {
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = "rgba(16,185,129,0.26)"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(0, H * (0.2 + i * 0.2)); ctx.lineTo(W, H * (0.8 - i * 0.2) + Math.sin(t * 2 + i) * 30); ctx.stroke();
+      }
+      ctx.font = "900 22px monospace";
+      for (let i = 0; i < 14; i++) {
+        const x = ((i * 0.08 + 0.03) * W) + Math.sin(t * 1.6 + i) * 14, y = H - ((t * 50 + i * 54) % (H + 40));
+        ctx.fillStyle = i % 3 === 0 ? "#fde047" : "#10b981"; ctx.globalAlpha = 0.34; ctx.fillText("$", x, y);
+      }
+      ctx.globalAlpha = 1;
+    } else if (id === "crank") {
+      ctx.fillStyle = "rgba(255,42,42,0.06)";
+      for (let y = 0; y < H; y += 5) ctx.fillRect(0, y, W, 1.4);
+      for (let r = 0; r < 12; r++) {
+        const a = t * 1.8 + (r * Math.PI * 2) / 12;
+        ctx.strokeStyle = r % 2 ? "#facc15" : "#ff2a2a"; ctx.globalAlpha = 0.28; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * 60, cy + Math.sin(a) * 60); ctx.lineTo(cx + Math.cos(a) * 360, cy + Math.sin(a) * 360); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else if (id === "charge_dem") {
+      const cols = ["rgba(192,132,252,0.28)", "rgba(245,158,11,0.26)", "rgba(248,250,252,0.22)"];
+      for (let i = 0; i < 6; i++) {
+        const ang = Math.sin(t * (1.1 + i * 0.25) + i) * 0.55;
+        ctx.save(); ctx.translate(W * (0.1 + i * 0.16), H); ctx.rotate(ang);
+        ctx.fillStyle = cols[i % 3];
+        ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.lineTo(70, -H * 1.2); ctx.lineTo(-70, -H * 1.2); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    } else if (id === "good_credit") {
+      const sx = ((t * 140) % (W + 300)) - 150;
+      const sg = ctx.createLinearGradient(sx - 80, 0, sx + 80, H);
+      sg.addColorStop(0, "transparent"); sg.addColorStop(0.5, "rgba(255,255,255,0.12)"); sg.addColorStop(1, "transparent");
+      ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+      ctx.font = "900 18px monospace";
+      for (let i = 0; i < 10; i++) {
+        ctx.fillStyle = i % 2 ? "rgba(16,185,129,0.34)" : "rgba(228,228,231,0.24)";
+        ctx.fillText("850 // APPROVED", ((i * 150 + t * 55) % (W + 120)) - 100, H * (0.14 + (i % 5) * 0.18));
+      }
+    } else if (id === "baby_boi") {
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.strokeStyle = "rgba(56,189,248,0.4)"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-240, 0); ctx.quadraticCurveTo(0, -118 - Math.sin(t * 2) * 16, 240, 0);
+      ctx.quadraticCurveTo(0, 118 + Math.sin(t * 2) * 16, -240, 0); ctx.stroke();
+      const ig = ctx.createRadialGradient(0, 0, 8, 0, 0, 76);
+      ig.addColorStop(0, "#ffffff"); ig.addColorStop(0.42, "#38bdf8"); ig.addColorStop(0.75, "rgba(232,121,249,0.35)"); ig.addColorStop(1, "transparent");
+      ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(0, 0, 76, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else if (id === "wake_up_f1lthy") {
+      ctx.fillStyle = "rgba(244,63,94,0.08)";
+      for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1.5);
+      for (let k = 0; k < 4; k++) {
+        const gy = ((t * (130 + k * 45) + k * 140) % H);
+        ctx.fillStyle = "rgba(56,189,248,0.18)"; ctx.fillRect(0, gy, W, 5);
+        ctx.fillStyle = "rgba(244,63,94,0.20)"; ctx.fillRect(0, gy + 5, W, 4);
+      }
+    } else if (id === "jumpin") {
+      for (let k = 0; k < 5; k++) {
+        const p = ((t * 0.7 + k * 0.2) % 1);
+        const x = p * W, y = H * 0.85 - Math.abs(Math.sin(p * Math.PI * 3)) * H * 0.55;
+        ctx.strokeStyle = k % 2 ? "#38bdf8" : "#d946ef"; ctx.globalAlpha = 0.35; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(x, y, 22 + k * 6, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else if (id === "trim") {
+      for (let s = 0; s < 5; s++) {
+        const p = ((t * 0.55 + s * 0.2) % 1);
+        const sx = p * W * 1.2 - 80;
+        const lg = ctx.createLinearGradient(sx, 0, sx - 120, H);
+        lg.addColorStop(0, "transparent"); lg.addColorStop(0.5, "rgba(248,250,252,0.34)"); lg.addColorStop(1, "rgba(168,85,247,0.18)");
+        ctx.strokeStyle = lg; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx - 140, H); ctx.stroke();
+      }
+    } else if (id === "cocaine_nose") {
+      for (let s = 0; s < 6; s++) {
+        const y0 = H * (0.18 + s * 0.13);
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 14) {
+          const vib = Math.sin(x * 0.04 + t * 24 + s) * (s % 2 ? 9 : 6) * Math.sin((x / W) * Math.PI);
+          x === 0 ? ctx.moveTo(x, y0 + vib) : ctx.lineTo(x, y0 + vib);
+        }
+        ctx.strokeStyle = s === 2 ? "rgba(239,68,68,0.42)" : "rgba(255,255,255,0.28)"; ctx.lineWidth = 1.6; ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(255,255,255,0.48)"; ctx.lineWidth = 1.8;
+      for (let i = 0; i < 28; i++) {
+        const sx = (W - ((t * 420 + i * 73) % (W + 80))) + 40, sy = ((t * 240 + i * 59) % H);
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - 24, sy + 14); ctx.stroke();
+      }
+    } else if (id === "all_da_vibes") {
+      for (let w = 0; w < 4; w++) {
+        ctx.beginPath(); ctx.moveTo(0, H);
+        for (let x = 0; x <= W; x += 14) {
+          ctx.lineTo(x, H * (0.64 + w * 0.09) + Math.sin(x * 0.01 - t * (1.8 + w * 0.3) + w) * 24);
+        }
+        ctx.lineTo(W, H); ctx.closePath();
+        ctx.fillStyle = w % 2 ? "rgba(251,191,36,0.14)" : "rgba(52,211,153,0.15)"; ctx.fill();
+      }
+    } else if (id === "olympian") {
+      ctx.save(); ctx.translate(cx, H * 0.24); ctx.strokeStyle = "rgba(253,224,71,0.38)"; ctx.lineWidth = 2.6;
+      [-84, 0, 84, -42, 42].forEach((ox, idx) => {
+        ctx.beginPath(); ctx.arc(ox, idx >= 3 ? 34 : 0, 36 + Math.sin(t * 2 + idx) * 2.5, 0, Math.PI * 2); ctx.stroke();
+      });
+      ctx.restore();
+    } else if (id === "opm_babi") {
+      if (playing && Math.sin(t * 18) > 0.72) {
+        const fx = W * (0.1 + ((t * 97) % 0.72)), fy = H * (0.18 + ((t * 53) % 0.64));
+        const fg = ctx.createRadialGradient(fx, fy, 4, fx, fy, 130);
+        fg.addColorStop(0, "rgba(255,255,255,0.9)"); fg.addColorStop(0.4, "rgba(255,30,66,0.5)"); fg.addColorStop(1, "transparent");
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, 130, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.font = "900 18px monospace"; ctx.fillStyle = "rgba(255,30,66,0.32)";
+      for (let k = 0; k < 7; k++) {
+        ctx.fillText(k % 2 ? "SWAMP IZZO!!" : "00 // YVL", ((k * 160 + t * 115) % W), H * (0.12 + (k % 5) * 0.19));
+      }
+    } else if (id === "twin_trim") {
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        for (let y = 0; y <= H; y += 10) {
+          const x = cx + side * (95 + Math.sin(y * 0.02 - t * 3.8) * 65);
+          y === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = side === 1 ? "rgba(244,114,182,0.42)" : "rgba(226,232,240,0.38)"; ctx.lineWidth = 2.6; ctx.stroke();
+      }
+    } else if (id === "like_weezy") {
+      for (let i = 0; i < 4; i++) {
+        const bx = W * (0.12 + i * 0.24), by = H * (0.24 + (i % 2) * 0.52);
+        ctx.save(); ctx.translate(bx, by); ctx.rotate(t * 0.6 + i);
+        ctx.strokeStyle = "rgba(250,204,21,0.32)"; ctx.lineWidth = 1.6;
+        for (let k = 0; k < 8; k++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 32); ctx.stroke(); }
+        ctx.restore();
+      }
+    } else if (id === "dis_1_got_it") {
+      const swing = Math.sin(t * 2.2) * 140;
+      ctx.strokeStyle = "rgba(239,68,68,0.36)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx + swing, cy); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + swing, cy, 46, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + swing, cy, 18, 0, Math.PI * 2); ctx.stroke();
+    } else if (id === "walk") {
+      for (let i = 0; i < 5; i++) {
+        const pulse = Math.pow(Math.max(0, Math.sin(t * (4 + i * 1.1) + i * 2)), 6);
+        if (pulse > 0.1) {
+          const fx = W * (0.1 + i * 0.2), fy = H * (0.2 + (i % 2) * 0.58);
+          const fg = ctx.createRadialGradient(fx, fy, 2, fx, fy, 110 * pulse);
+          fg.addColorStop(0, `rgba(255,255,255,${0.75 * pulse})`); fg.addColorStop(1, "transparent");
+          ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(fx, fy, 110, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    } else if (id === "hba") {
+      for (let i = 0; i < 4; i++) {
+        const px = W * (0.12 + i * 0.24);
+        const g = ctx.createLinearGradient(px, 0, px, H);
+        g.addColorStop(0, "rgba(220,38,38,0.36)"); g.addColorStop(0.55, "rgba(212,212,216,0.12)"); g.addColorStop(1, "transparent");
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.moveTo(px - 28, 0); ctx.lineTo(px + 28, 0); ctx.lineTo(px + 85, H); ctx.lineTo(px - 85, H); ctx.closePath(); ctx.fill();
+      }
+    } else if (id === "overly") {
+      for (let c = 0; c < 26; c++) {
+        const bh = H * (0.16 + Math.abs(Math.sin(t * 8 + c * 0.55)) * 0.42);
+        const g = ctx.createLinearGradient(0, H - bh, 0, H);
+        g.addColorStop(0, "rgba(239,68,68,0.36)"); g.addColorStop(0.5, "rgba(249,115,22,0.20)"); g.addColorStop(1, "transparent");
+        ctx.fillStyle = g; ctx.fillRect((c / 26) * W, H - bh, W / 26 - 4, bh);
+      }
+    } else if (id === "south_atlanta") {
+      const sg = ctx.createRadialGradient(cx, H, 20, cx, H, Math.max(W, H) * 0.72);
+      sg.addColorStop(0, "rgba(245,158,11,0.38)"); sg.addColorStop(0.45, "rgba(220,38,38,0.22)"); sg.addColorStop(1, "transparent");
+      ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(9,9,11,0.45)";
+      for (let b = 0; b < 18; b++) {
+        const bh = 38 + ((b * 37) % 95);
+        ctx.fillRect((b / 18) * W, H - bh, W / 18 - 3, bh);
+      }
+    } else if (id === "different_day") {
+      const mx = W * 0.15, my = H * 0.26;
+      const mg = ctx.createRadialGradient(mx, my, 12, mx, my, 150);
+      mg.addColorStop(0, "rgba(255,255,255,0.82)"); mg.addColorStop(0.32, "rgba(224,242,254,0.36)"); mg.addColorStop(0.65, "rgba(167,139,250,0.18)"); mg.addColorStop(1, "transparent");
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, 150, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f8fafc"; ctx.beginPath(); ctx.arc(mx, my, 36, 0, Math.PI * 2); ctx.fill();
+    } else if (id === "2024") {
+      for (let i = 0; i < 4; i++) {
+        const lx = W * (0.08 + i * 0.24);
+        ctx.fillStyle = i % 2 ? "rgba(251,191,36,0.45)" : "rgba(239,68,68,0.38)";
+        ctx.fillRect(lx, 18, 92, 6);
+        const lg = ctx.createLinearGradient(lx, 24, lx, H * 0.85);
+        lg.addColorStop(0, i % 2 ? "rgba(251,191,36,0.22)" : "rgba(239,68,68,0.18)"); lg.addColorStop(1, "transparent");
+        ctx.fillStyle = lg; ctx.fillRect(lx - 18, 24, 128, H * 0.8);
+      }
+    } else if (id === "backrooms") {
+      const flick = Math.sin(t * 23) > -0.7 ? 1 : 0.35;
+      ctx.strokeStyle = `rgba(234,179,8,${0.22 * flick})`; ctx.lineWidth = 1.4;
+      for (let k = 1; k <= 7; k++) {
+        const s = ((k / 7 + t * 0.08) % 1);
+        const rw = W * s, rh = H * s;
+        ctx.strokeRect(cx - rw / 2, cy - rh / 2, rw, rh);
+      }
+    } else if (id === "fomdj") {
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 + t * 0.85;
+        ctx.strokeStyle = i % 2 ? "rgba(56,189,248,0.34)" : "rgba(244,63,94,0.34)"; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * W, cy + Math.sin(ang) * H); ctx.stroke();
+      }
+    } else if (id === "all_red") {
+      const rg = ctx.createRadialGradient(cx, cy, 30, cx, cy, Math.max(W, H) * 0.72);
+      rg.addColorStop(0, "rgba(220,38,38,0.38)"); rg.addColorStop(0.6, "rgba(153,27,27,0.22)"); rg.addColorStop(1, "transparent");
+      ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+      for (let b = 0; b < 3; b++) {
+        ctx.beginPath();
+        for (let y = 0; y <= H; y += 22) {
+          const x = W * (0.14 + b * 0.34) + Math.sin(y * 0.05 + t * 14 + b) * 24;
+          y === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "#ef4444"; ctx.globalAlpha = 0.44; ctx.lineWidth = 2.4; ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Track-tinted drifting ambient sparks / snow / rain
+    for (const p of iamParts) {
+      if (playing) {
+        p.x = (p.x + p.vx * dt + 1) % 1;
+        p.y = (p.y + (id === "cocaine_nose" || id === "toxic" ? p.vy * 3.5 : -p.vy) * dt + 1) % 1;
+      }
+      ctx.globalAlpha = 0.28 + Math.sin(t * 4 + p.ph) * 0.2;
+      ctx.fillStyle = p.ph % 2 > 1 ? tr.acc : tr.acc2;
+      ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawIamMusicFg(ctx, bx, by, bw, bh, br, dt, time, playing, iamMeta) {
+    const t = playing ? time : 1.5;
+    const tr = iamMeta || IAM_TRACKS[0];
+
+    const perG = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+    perG.addColorStop(0, tr.acc); perG.addColorStop(0.5, "#ffffff"); perG.addColorStop(1, tr.acc2);
+    rr(ctx, bx, by, bw, bh, br);
+    ctx.strokeStyle = perG; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.9; ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // 4 Tactical YVL Corner Lock Brackets
+    const cl = 16;
+    ctx.save(); ctx.lineWidth = 2.6; ctx.lineCap = "round";
+    [[bx - 3, by - 3, 1, 1, tr.acc], [bx + bw + 3, by - 3, -1, 1, tr.acc2], [bx - 3, by + bh + 3, 1, -1, tr.acc2], [bx + bw + 3, by + bh + 3, -1, -1, tr.acc]].forEach(([x, y, sx, sy, c]) => {
+      ctx.strokeStyle = c; ctx.shadowColor = c; ctx.shadowBlur = 11;
+      ctx.beginPath(); ctx.moveTo(x, y + sy * cl); ctx.lineTo(x, y); ctx.lineTo(x + sx * cl, y); ctx.stroke();
+    });
+    ctx.restore();
+
+    // Twin hyper-speed orbiting tracers
+    for (let k = 0; k < 2; k++) {
+      const head = (t * (0.14 + k * 0.05) + k * 0.5) % 1;
+      ctx.beginPath();
+      for (let s = 0; s < 24; s++) {
+        const pt = ptOnRect(head - s * 0.005, bx, by, bw, bh, br);
+        s === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = k === 0 ? tr.acc : tr.acc2;
+      ctx.lineWidth = 2.5; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 13; ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+
+    if (playing && Math.random() < 0.36) {
+      const pt = ptOnRect(Math.random(), bx, by, bw, bh, br);
+      fgParts.push({
+        x: pt.x, y: pt.y, vx: (Math.random() - 0.5) * 32, vy: -(14 + Math.random() * 28),
+        life: 0.9, r: 1.8 + Math.random() * 1.6, c: Math.random() < 0.5 ? tr.acc : "#ffffff",
+      });
+    }
+  }
+
+  function drawIamMusicBar(ctx, w, h, mid, ex, time, mode, playing, iamMeta) {
+    const t = playing ? time : 1.5;
+    const tr = iamMeta || IAM_TRACKS[0];
+
+    if (mode === "iam_distortion") {
+      ctx.beginPath();
+      for (let x = 4; x <= ex; x += 4) {
+        const amp = playing ? (Math.sin(x * 0.22 - t * 18) * 5.2 + Math.cos(x * 0.45 + t * 24) * 2.2) : 0;
+        x === 4 ? ctx.moveTo(x, mid + amp) : ctx.lineTo(x, mid + amp);
+      }
+      ctx.strokeStyle = tr.acc; ctx.lineWidth = 2.6; ctx.shadowColor = tr.acc; ctx.shadowBlur = 12; ctx.stroke();
+    } else if (mode === "iam_swamp") {
+      for (let x = 6; x <= ex; x += 7) {
+        const bh = playing ? (3 + Math.abs(Math.sin(x * 0.08 - t * 9)) * 9.5) : 3;
+        ctx.fillStyle = x > ex - 22 ? "#ffffff" : tr.acc;
+        ctx.fillRect(x, mid - bh / 2, 3.8, bh);
+      }
+    } else if (mode === "iam_radar") {
+      const g = ctx.createLinearGradient(4, 0, ex, 0);
+      g.addColorStop(0, "rgba(255,255,255,0.2)"); g.addColorStop(0.7, tr.acc); g.addColorStop(1, "#ffffff");
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+      ctx.strokeStyle = g; ctx.lineWidth = 4; ctx.shadowColor = tr.acc; ctx.shadowBlur = 12; ctx.stroke();
+      for (let k = 0; k < 2; k++) {
+        const rp = ((t * 1.4 + k * 0.5) % 1);
+        ctx.beginPath(); ctx.arc(ex, mid, 4 + rp * 11, 0, Math.PI * 2);
+        ctx.strokeStyle = tr.acc; ctx.globalAlpha = (1 - rp) * 0.85; ctx.lineWidth = 1.4; ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    } else if (mode === "iam_arcade") {
+      ctx.beginPath();
+      for (let x = 4; x <= ex; x += 8) {
+        const st = playing ? (Math.floor(Math.sin(x * 0.06 - t * 6) * 2.2) * 2.5) : 0;
+        if (x === 4) ctx.moveTo(x, mid + st); else { ctx.lineTo(x, mid + st); ctx.lineTo(x + 4, mid + st); }
+      }
+      ctx.strokeStyle = tr.acc; ctx.lineWidth = 3; ctx.shadowColor = tr.acc; ctx.shadowBlur = 12; ctx.stroke();
+    } else {
+      const g = ctx.createLinearGradient(4, 0, ex, 0);
+      g.addColorStop(0, tr.acc2); g.addColorStop(0.65, tr.acc); g.addColorStop(1, "#ffffff");
+      ctx.beginPath();
+      for (let x = 4; x <= ex; x += 5) {
+        const wv = (mode === "iam_velvet" && playing) ? Math.sin(x * 0.07 - t * 6.5) * 2.4 : 0;
+        x === 4 ? ctx.moveTo(x, mid + wv) : ctx.lineTo(x, mid + wv);
+      }
+      ctx.strokeStyle = g; ctx.lineWidth = 4.2; ctx.shadowColor = tr.acc; ctx.shadowBlur = 13; ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#ffffff"; ctx.shadowColor = tr.acc; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.moveTo(ex + 6, mid); ctx.lineTo(ex, mid - 4.5); ctx.lineTo(ex - 4, mid); ctx.lineTo(ex, mid + 4.5); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  function drawIamMusicCardInner(canvas, time, state) {
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.save(); ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+    const t = state.isPlaying ? time : 1.5;
+
+    // Clean brutalist speaker-grille micro-dots (NO top-right equalizer per user request!)
+    ctx.fillStyle = "rgba(255,255,255,0.036)";
+    for (let x = 18; x < W; x += 26) {
+      for (let y = 18; y < H; y += 26) ctx.fillRect(x, y, 1.4, 1.4);
+    }
+
+    // Subtle sweeping chrome metallic glass reflection
+    const beamX = ((t * 88) % (W + 260)) - 130;
+    const bgG = ctx.createLinearGradient(beamX - 65, 0, beamX + 65, H);
+    bgG.addColorStop(0, "rgba(255,255,255,0)");
+    bgG.addColorStop(0.5, "rgba(255,255,255,0.045)");
+    bgG.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  function drawIamMusicCoverHalo(canvas, time, state) {
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.save(); ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.455;
+    ctx.clearRect(0, 0, W, H);
+    const t = state.isPlaying ? time : 1.5;
+    const tr = (state.cinematic && state.cinematic.iamMeta) || IAM_TRACKS[0];
+
+    ctx.save(); ctx.translate(cx, cy);
+    const ticks = 32;
+    for (let i = 0; i < ticks; i++) {
+      const a = (i / ticks) * Math.PI * 2 + t * 0.35;
+      const inner = R - (i % 4 === 0 ? 8 : 3.5);
+      ctx.strokeStyle = i % 4 === 0 ? tr.acc : "rgba(255,255,255,0.28)";
+      ctx.lineWidth = i % 4 === 0 ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner); ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R); ctx.stroke();
+    }
+    ctx.rotate(-t * 0.85);
+    ctx.strokeStyle = tr.acc; ctx.lineWidth = 2.2; ctx.shadowColor = tr.acc; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(0, 0, R + 3, 0, Math.PI * 0.55); ctx.stroke();
+    ctx.strokeStyle = tr.acc2; ctx.shadowColor = tr.acc2;
+    ctx.beginPath(); ctx.arc(0, 0, R + 3, Math.PI, Math.PI * 1.38); ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawIamMusicLyricsBg(canvas, time, state) {
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.save(); ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+    const t = state.isPlaying ? time : 1.5;
+    const tr = (state.cinematic && state.cinematic.iamMeta) || IAM_TRACKS[0];
+
+    for (let r = 0; r < 3; r++) {
+      const p = ((t * 0.32 + r * 0.33) % 1);
+      ctx.beginPath(); ctx.arc(W * 0.84, H * 0.5, 22 + p * 120, 0, Math.PI * 2);
+      ctx.strokeStyle = tr.acc; ctx.globalAlpha = (1 - p) * 0.25; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    ctx.globalAlpha = 0.28; ctx.beginPath();
+    for (let x = 0; x <= W; x += 8) {
+      const y = H * 0.5 + Math.sin(x * 0.025 - t * 4.2) * 14 * Math.sin((x / W) * Math.PI);
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = tr.acc; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.restore();
+  }
+
   window.CinematicFX = {
     pickCinematicTheme,
     drawBackground,
@@ -2903,6 +3511,9 @@
     drawNewLifeCardInner,
     drawNewLifeCoverHalo,
     drawNewLifeLyricsBg,
+    drawIamMusicCardInner,
+    drawIamMusicCoverHalo,
+    drawIamMusicLyricsBg,
     clear,
   };
 })();
