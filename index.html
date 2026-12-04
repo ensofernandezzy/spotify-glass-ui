@@ -208,6 +208,49 @@
     }
     .dna-ws-btn:hover { background:rgba(255,255,255,.18); }
     @media (max-width:600px) { .dna-row { flex-direction:column; align-items:stretch; } .dna-arrow { width:100%; transform:rotate(90deg); height:28px; } }
+
+    /* CALM / ANIMATION-OFF MODE (keeps 100% color palette, stops all motion for eye comfort) */
+    .calm-mode .aura, .calm-mode .vinyl-disc, .calm-mode .tip-glow,
+    .calm-mode .title, .calm-mode .lyric-line.active, .calm-mode .lyric-line.active::after {
+      animation:none !important;
+    }
+    .calm-mode .cover-glow { transform:none !important; opacity:.45 !important; }
+    .calm-mode .fx-wrap.atl-ascending { transform:none !important; }
+
+    /* GENIUS CLICKABLE LYRIC ANNOTATIONS (ORIGINAL LANGUAGE) */
+    .lyric-line { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+    .lyric-txt { flex:1; min-width:0; }
+    .ann-pill {
+      flex-shrink:0; font-size:10px; font-weight:800; font-family:monospace;
+      padding:2px 7px; border-radius:999px; margin-top:2px;
+      background:rgba(254,240,138,.14); border:1px solid rgba(254,240,138,.42);
+      color:#fef08a; -webkit-text-fill-color:#fef08a; cursor:pointer;
+      transition:all .15s; filter:none !important;
+    }
+    .ann-pill:hover { background:#fde047; color:#09090b; -webkit-text-fill-color:#09090b; transform:scale(1.06); }
+    .ann-card {
+      position:absolute; inset:10px; z-index:12; border-radius:14px; padding:14px 16px;
+      background:linear-gradient(155deg, rgba(16,18,26,.96), rgba(9,10,16,.98));
+      border:1px solid color-mix(in srgb, var(--accent) 55%, rgba(255,255,255,.2));
+      box-shadow:0 20px 55px rgba(0,0,0,.82); backdrop-filter:blur(22px);
+      display:flex; flex-direction:column; gap:10px; overflow:hidden;
+    }
+    .ann-hdr { display:flex; align-items:center; justify-content:space-between; gap:8px; font-family:monospace; font-size:10.5px; font-weight:800; letter-spacing:.08em; color:#fde047; }
+    .ann-ver { padding:2px 7px; border-radius:99px; background:rgba(34,197,94,.2); border:1px solid rgba(34,197,94,.5); color:#86efac; font-size:9.5px; }
+    .ann-frag {
+      font-size:13px; font-weight:800; color:#fff; padding:8px 10px; border-radius:9px;
+      background:rgba(255,255,255,.06); border-left:3px solid var(--accent);
+      white-space:pre-line; user-select:text;
+    }
+    .ann-body {
+      flex:1; min-height:0; overflow-y:auto; font-size:12.5px; line-height:1.58;
+      color:rgba(244,244,245,.88); white-space:pre-line; user-select:text; padding-right:4px;
+    }
+    .ann-body::-webkit-scrollbar { width:4px; }
+    .ann-body::-webkit-scrollbar-thumb { background:rgba(255,255,255,.24); border-radius:99px; }
+    .ann-foot { display:flex; justify-content:space-between; align-items:center; font-size:10.5px; color:rgba(255,255,255,.5); font-family:monospace; }
+    .ann-foot a { color:#fde047; text-decoration:none; }
+    .ann-foot a:hover { text-decoration:underline; }
     .bs-banner {
       position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:25;
       padding:4px 12px; border-radius:999px; font-size:11px; font-weight:800; letter-spacing:.06em;
@@ -656,7 +699,8 @@
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
         <button id="roomBtn" class="top-btn hidden" title="Enesify Oda — Arkadaşlarla Aynı Anda Dinle">👥 Oda</button>
-        <button id="vizBtn" class="top-btn hidden" title="Canlı Ritmik Visualizer + Bass Nabzı (Aç/Kapat)">📊 Visualizer</button>
+        <button id="vizBtn" class="top-btn hidden" title="Gerçek WASAPI Canlı Ekolayzır + 808 Bass Nabzı (Aç/Kapat)">📊 Ekolayzır</button>
+        <button id="calmBtn" class="top-btn hidden" title="Sakin Mod: Tüm animasyonları kapat, sadece renk paleti kalsın">🌙 Sakin</button>
         <button id="cinemaBtn" class="top-btn hidden" title="Sinema / Tam Ekran Vibe Modu (F)">🎬 Sinema</button>
         <button id="logoutBtn" class="top-btn hidden">Çıkış Yap</button>
       </div>
@@ -704,6 +748,21 @@
               <canvas id="lyricsFlagCv" class="lyrics-flag-cv hidden"></canvas>
               <div id="lyricsFlagScrim" class="lyrics-flag-scrim hidden"></div>
               <div id="lyricsBox" class="lyrics-box"></div>
+              <div id="annCard" class="ann-card hidden" onclick="event.stopPropagation()">
+                <div class="ann-hdr">
+                  <div style="display:flex;align-items:center;gap:7px;">
+                    <span>📖 GENIUS ANNOTATION</span>
+                    <span id="annVer" class="ann-ver hidden">✓ Verified</span>
+                  </div>
+                  <button id="annCloseBtn" class="top-btn" style="padding:2px 8px;font-size:11px;">✕</button>
+                </div>
+                <div id="annFrag" class="ann-frag"></div>
+                <div id="annBody" class="ann-body"></div>
+                <div class="ann-foot">
+                  <span id="annVotes"></span>
+                  <a id="annLink" href="#" target="_blank" rel="noopener noreferrer">Genius'ta Gör ↗</a>
+                </div>
+              </div>
             </div>
 
             <div>
@@ -1470,7 +1529,75 @@
       return out;
     }
 
+    const referentCache = new Map();
+    function normLyric(s) {
+      return (s || "").toLowerCase().replace(/[\u2018\u2019'`".,!?;:()\[\]\-]/g, " ").replace(/\s+/g, " ").trim();
+    }
+    function openAnnotationCard(ref) {
+      if (!ref) return;
+      $("annFrag").textContent = `“${ref.fragment}”`;
+      $("annBody").textContent = ref.body;
+      $("annVer").classList.toggle("hidden", !ref.verified);
+      $("annVotes").textContent = ref.votes ? `▲ ${ref.votes} Genius votes` : "Genius Community";
+      const lnk = $("annLink");
+      if (ref.url) { lnk.href = ref.url; lnk.classList.remove("hidden"); }
+      else lnk.classList.add("hidden");
+      $("annCard").classList.remove("hidden");
+    }
+    $("annCloseBtn").onclick = () => $("annCard").classList.add("hidden");
+
+    async function attachGeniusAnnotations(trackName, primaryArtist) {
+      const box = $("lyricsBox");
+      if (!box || !trackName) return;
+      const key = `${trackName.toLowerCase()}|${(primaryArtist || "").toLowerCase()}`;
+      let refs = referentCache.get(key);
+      if (!refs) {
+        try {
+          const r = await fetch(`/api/genius-referents?track=${encodeURIComponent(trackName)}&artist=${encodeURIComponent(primaryArtist || "")}`);
+          if (!r.ok) return;
+          const d = await r.json();
+          refs = (d && d.ok && Array.isArray(d.referents)) ? d.referents : [];
+          referentCache.set(key, refs);
+        } catch { return; }
+      }
+      if (!refs.length) return;
+      // Ensure track hasn't changed mid-fetch
+      if ((state.trackMeta.name || "").toLowerCase() !== trackName.toLowerCase()) return;
+
+      const nodes = box.querySelectorAll(".lyric-line");
+      nodes.forEach((node) => {
+        if (node.querySelector(".ann-pill")) return;
+        const txtEl = node.querySelector(".lyric-txt");
+        const lineNorm = normLyric(txtEl ? txtEl.textContent : node.textContent);
+        if (lineNorm.length < 8) return;
+        let hit = null;
+        for (const rf of refs) {
+          const fragNorm = normLyric(rf.fragment);
+          if (fragNorm.length < 8) continue;
+          if (fragNorm.includes(lineNorm) || lineNorm.includes(fragNorm)) { hit = rf; break; }
+          // Check strong word overlap (>= 4 shared meaningful words)
+          const lWords = lineNorm.split(" ").filter(w => w.length > 2);
+          const fSet = new Set(fragNorm.split(" ").filter(w => w.length > 2));
+          if (lWords.length >= 4) {
+            let shared = 0;
+            for (const w of lWords) if (fSet.has(w)) shared++;
+            if (shared >= Math.max(4, Math.ceil(lWords.length * 0.68))) { hit = rf; break; }
+          }
+        }
+        if (hit) {
+          const pill = document.createElement("button");
+          pill.type = "button";
+          pill.className = "ann-pill";
+          pill.textContent = "📖";
+          pill.title = "Genius Söz Anlamını Gör";
+          pill.onclick = (e) => { e.stopPropagation(); openAnnotationCard(hit); };
+          node.appendChild(pill);
+        }
+      });
+    }
+
     async function loadLyrics() {
+      $("annCard").classList.add("hidden");
       $("lyricsBox").innerHTML = '<div class="empty">Şarkı sözleri aranıyor...</div>';
       const u = `/api/lyrics?track=${encodeURIComponent(state.trackMeta.name)}&artist=${encodeURIComponent(state.trackMeta.primaryArtist)}&duration=${Math.round(state.durationMs / 1000)}`;
       const d = await fetch(u).then(x => x.json());
@@ -1480,15 +1607,21 @@
       state.activeLyricIdx = -1;
       if (state.lyricsLines.length) {
         state.lyricsLines.forEach((l) => {
-          const el = document.createElement("div"); el.className = "lyric-line"; el.textContent = l.text;
+          const el = document.createElement("div"); el.className = "lyric-line";
+          const sp = document.createElement("span"); sp.className = "lyric-txt"; sp.textContent = l.text;
+          el.appendChild(sp);
           el.onclick = () => { if (player) player.seek(l.ms); };
           $("lyricsBox").appendChild(el);
         });
+        attachGeniusAnnotations(state.trackMeta.name, state.trackMeta.primaryArtist);
       } else if (state.plainLyrics) {
         state.plainLyrics.split("\n").forEach(l => {
-          const el = document.createElement("div"); el.className = "lyric-line"; el.style.color = "rgba(255,255,255,.75)"; el.textContent = l || " ";
+          const el = document.createElement("div"); el.className = "lyric-line"; el.style.color = "rgba(255,255,255,.75)";
+          const sp = document.createElement("span"); sp.className = "lyric-txt"; sp.textContent = l || " ";
+          el.appendChild(sp);
           $("lyricsBox").appendChild(el);
         });
+        attachGeniusAnnotations(state.trackMeta.name, state.trackMeta.primaryArtist);
       } else {
         $("lyricsBox").innerHTML = '<div class="empty">Bu şarkı için söz bulunamadı.</div>';
       }
@@ -1718,13 +1851,146 @@
       } else if (e.key === "f" || e.key === "F") {
         setCinemaMode(!state.cinemaMode);
       } else if (e.key === "Escape") {
-        if ($("loreOverlay") && !$("loreOverlay").classList.contains("hidden")) $("loreOverlay").classList.add("hidden");
+        if ($("annCard") && !$("annCard").classList.contains("hidden")) $("annCard").classList.add("hidden");
+        else if ($("loreOverlay") && !$("loreOverlay").classList.contains("hidden")) $("loreOverlay").classList.add("hidden");
         else if ($("roomPop") && !$("roomPop").classList.contains("hidden")) $("roomPop").classList.add("hidden");
         else if (state.cinemaMode) setCinemaMode(false);
       }
     });
 
-    // 3. Optional Living Rhythmic Visualizer + Bass Cover Pulse (default OFF, saved in localStorage)
+    // 2.5. Calm / Animation-Off Mode (keeps 100% color palette, turns off all motion for eye comfort)
+    state.calmMode = localStorage.getItem("sg_calm") === "1";
+    function clearCanvasEl(cv) {
+      if (!cv) return;
+      const ctx = cv.getContext("2d");
+      if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
+    }
+    function syncCalmUI() {
+      $("stage").classList.toggle("calm-mode", state.calmMode);
+      $("calmBtn").classList.toggle("active", state.calmMode);
+      $("calmBtn").textContent = state.calmMode ? "✨ Efekt Aç" : "🌙 Sakin";
+      if (state.calmMode) {
+        clearCanvasEl($("bgFxCv"));
+        clearCanvasEl($("borderCv"));
+        clearCanvasEl($("cardInnerCv"));
+        clearCanvasEl($("coverHaloCv"));
+        clearCanvasEl($("lyricsFlagCv"));
+        $("bsBanner").classList.add("hidden");
+        $("coverGlow").style.transform = "";
+        $("coverGlow").style.opacity = "";
+        $("vinylDisc").style.animationDuration = "";
+      }
+    }
+    $("calmBtn").onclick = () => {
+      state.calmMode = !state.calmMode;
+      try { localStorage.setItem("sg_calm", state.calmMode ? "1" : "0"); } catch {}
+      syncCalmUI();
+      showToast(state.calmMode ? "🌙 Sakin Mod: Animasyonlar kapatıldı, renk paleti korundu." : "✨ Animasyonlar tekrar açıldı.");
+    };
+
+    // 3. Real Windows WASAPI Loopback Audio Analyzer + 24-Band Live Equalizer + Universal Drop & BPM Lock
+    state.audio = {
+      live: false, sub: 0, bass: 0, mid: 0, treble: 0, rms: 0, bpm: 120,
+      bands: new Array(24).fill(0),
+      targetBands: new Array(24).fill(0),
+      peaks: new Array(24).fill(0),
+      lastDropSeq: 0, dropFlash: 0, dropRing: 0, dropBanner: 0,
+      unavailable: false
+    };
+    let audioPollBusy = false;
+    function startWasapiPoller() {
+      setInterval(async () => {
+        if (audioPollBusy || state.audio.unavailable) return;
+        audioPollBusy = true;
+        try {
+          const r = await fetch("/api/audio", { cache: "no-store" });
+          if (r.status === 404) { state.audio.unavailable = true; state.audio.live = false; return; }
+          if (!r.ok) return;
+          const d = await r.json();
+          if (d && d.live) {
+            state.audio.live = true;
+            state.audio.sub = d.sub || 0;
+            state.audio.bass = d.bass || 0;
+            state.audio.mid = d.mid || 0;
+            state.audio.treble = d.treble || 0;
+            state.audio.rms = d.rms || 0;
+            if (d.bpm && d.bpm >= 65 && d.bpm <= 190) state.audio.bpm = d.bpm;
+            if (Array.isArray(d.bands) && d.bands.length === 24) {
+              for (let i = 0; i < 24; i++) state.audio.targetBands[i] = d.bands[i];
+            }
+            if (typeof d.dropSeq === "number" && d.dropSeq > state.audio.lastDropSeq) {
+              if (state.audio.lastDropSeq > 0 && state.isPlaying && !state.calmMode) {
+                state.audio.dropFlash = 1.0;
+                state.audio.dropRing = 24;
+                state.audio.dropBanner = 2.4;
+              }
+              state.audio.lastDropSeq = d.dropSeq;
+            }
+          } else {
+            state.audio.live = false;
+          }
+        } catch {
+          state.audio.live = false;
+        } finally {
+          audioPollBusy = false;
+        }
+      }, 33);
+    }
+
+    function drawStaticCalmBar(canvas, tipEl, ratio) {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.save(); ctx.scale(dpr, dpr);
+      const w = rect.width, h = rect.height, mid = h / 2;
+      const ex = Math.max(4, Math.min(w - 4, ratio * w));
+      ctx.clearRect(0, 0, w, h);
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(w - 4, mid);
+      ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+      ctx.strokeStyle = state.palette.accent || "#ffffff"; ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.stroke();
+      ctx.restore();
+      if (tipEl) { tipEl.style.opacity = "1"; tipEl.style.left = `${(ratio * 100).toFixed(2)}%`; }
+    }
+
+    function drawLiveDropOverlay(canvas, dt) {
+      const au = state.audio;
+      if (!canvas || (au.dropFlash <= 0.01 && au.dropRing <= 0)) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const ctx = canvas.getContext("2d");
+      ctx.save(); ctx.scale(dpr, dpr);
+      const W = rect.width, H = rect.height, cx = W / 2, cy = H / 2;
+      if (au.dropFlash > 0.01) {
+        const rg = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(W, H) * 0.68);
+        rg.addColorStop(0, "rgba(255,255,255,0)");
+        rg.addColorStop(0.55, state.palette.accent || "#ffffff");
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = au.dropFlash * 0.22;
+        ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+        au.dropFlash = Math.max(0, au.dropFlash - dt * 1.85);
+      }
+      if (au.dropRing > 0) {
+        au.dropRing += dt * 780;
+        const maxR = Math.max(W, H) * 0.72;
+        if (au.dropRing < maxR) {
+          const a = 1 - au.dropRing / maxR;
+          ctx.globalAlpha = a * 0.55;
+          ctx.strokeStyle = state.palette.ember || "#ffffff";
+          ctx.lineWidth = 3.2 * a;
+          ctx.beginPath(); ctx.arc(cx, cy, au.dropRing, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          au.dropRing = 0;
+        }
+      }
+      ctx.restore();
+    }
+
     state.showViz = localStorage.getItem("sg_viz") === "1";
     function syncVizUI() {
       $("vizCv").classList.toggle("hidden", !state.showViz);
@@ -1739,7 +2005,7 @@
       try { localStorage.setItem("sg_viz", state.showViz ? "1" : "0"); } catch {}
       syncVizUI();
     };
-    function drawVisualizer(canvas, time) {
+    function drawVisualizer(canvas, time, dt) {
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -1753,35 +2019,47 @@
       const W = rect.width, H = rect.height;
       ctx.clearRect(0, 0, W, H);
       const playing = state.isPlaying;
-      const beat = playing ? Math.pow(0.5 + 0.5 * Math.sin(time * 6.8), 3) : 0;
-      const bars = Math.max(20, Math.min(44, Math.floor(W / 12)));
+      const au = state.audio;
+      const useReal = au.live;
+      const bars = useReal ? 24 : Math.max(20, Math.min(44, Math.floor(W / 12)));
       const bw = W / bars;
+
       for (let i = 0; i < bars; i++) {
-        const u = i / (bars - 1);
-        const centerWeight = 1 - Math.abs(u - 0.5) * 1.15;
-        const raw = playing
-          ? (0.16 + Math.max(0.15, centerWeight) * (0.34 + 0.28 * Math.sin(time * 8.4 + i * 0.62) + 0.16 * Math.cos(time * 13.2 - i * 1.1) + beat * 0.34))
-          : (0.09 + 0.04 * Math.sin(time * 1.8 + i * 0.45));
-        const bh = Math.max(3, Math.min(H - 4, raw * H));
+        let val = 0;
+        if (useReal) {
+          val = playing ? au.bands[i] : au.bands[i] * 0.25;
+          if (val > au.peaks[i]) au.peaks[i] = val;
+          else au.peaks[i] = Math.max(0, au.peaks[i] - (dt || 0.016) * 0.72);
+        } else {
+          const beat = playing ? Math.pow(0.5 + 0.5 * Math.sin(time * 6.8), 3) : 0;
+          const u = i / (bars - 1);
+          const centerWeight = 1 - Math.abs(u - 0.5) * 1.15;
+          val = playing
+            ? (0.16 + Math.max(0.15, centerWeight) * (0.34 + 0.28 * Math.sin(time * 8.4 + i * 0.62) + 0.16 * Math.cos(time * 13.2 - i * 1.1) + beat * 0.34))
+            : (0.09 + 0.04 * Math.sin(time * 1.8 + i * 0.45));
+        }
+        const bh = Math.max(3, Math.min(H - 5, val * (H - 3)));
         const g = ctx.createLinearGradient(0, H - bh, 0, H);
         g.addColorStop(0, state.palette.ember);
         g.addColorStop(0.5, state.palette.accent);
         g.addColorStop(1, state.palette.c1);
         ctx.fillStyle = g;
-        ctx.beginPath();
         const rx = i * bw + 2, rw = Math.max(3, bw - 4), ry = H - bh;
+        ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(rx, ry, rw, bh, 3);
         else ctx.rect(rx, ry, rw, bh);
         ctx.fill();
+
+        // Real WASAPI peak-hold cap floating cleanly on top of each EQ bar
+        if (useReal && au.peaks[i] > 0.04) {
+          const py = Math.max(1, H - Math.min(H - 2, au.peaks[i] * (H - 3)) - 3);
+          ctx.fillStyle = "#ffffff";
+          ctx.globalAlpha = 0.85;
+          ctx.fillRect(rx, py, rw, 2);
+          ctx.globalAlpha = 1;
+        }
       }
       ctx.restore();
-      if (playing) {
-        $("coverGlow").style.transform = `scale(${(1 + beat * 0.15).toFixed(3)})`;
-        $("coverGlow").style.opacity = (0.48 + beat * 0.36).toFixed(2);
-      } else {
-        $("coverGlow").style.transform = "";
-        $("coverGlow").style.opacity = "";
-      }
     }
 
     // 4. One-click Shareable Vibe Card PNG (Clipboard copy + optional PNG download)
@@ -2460,12 +2738,18 @@
     $("progHit").addEventListener("pointermove", e => { if (dragging) state.progressMs = calcMs(e); });
     $("progHit").addEventListener("pointerup", () => { if (!dragging) return; dragging = false; hovering = false; if (player) player.seek(state.progressMs); if (window.__enesifyRoomNotify) window.__enesifyRoomNotify(); });
 
+    let animClock = 0;
     function loop(now) {
       const dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
-      const time = now * 0.001;
+      const au = state.audio;
+      const tempoScale = (au && au.live && state.isPlaying && !state.calmMode)
+        ? Math.max(0.72, Math.min(1.45, (au.bpm || 120) / 118))
+        : 1;
+      animClock += dt * tempoScale;
+      const time = animClock;
       if (state.isPlaying && !dragging) {
         state.progressMs = Math.min(state.durationMs, state.progressMs + dt * 1000);
-        shimmerPos += dt * 115;
+        shimmerPos += dt * 115 * tempoScale;
       }
       $("curTxt").textContent = fmt(state.progressMs);
       $("totTxt").textContent = fmt(state.durationMs);
@@ -2489,9 +2773,36 @@
         $("highBadge").style.filter = ratio > 0.65 ? "drop-shadow(0 0 9px rgba(254,240,138,.95))" : "opacity(.55)";
       }
 
-      if (state.showViz) {
-        drawVisualizer($("vizCv"), time);
+      // Smooth 60fps interpolation of real WASAPI 24-band spectrum
+      if (au.live) {
+        const lerpA = Math.min(1, dt * 24);
+        for (let i = 0; i < 24; i++) {
+          au.bands[i] += (au.targetBands[i] - au.bands[i]) * lerpA;
+        }
       }
+
+      if (state.showViz) {
+        drawVisualizer($("vizCv"), time, dt);
+      }
+
+      if (state.calmMode) {
+        drawStaticCalmBar($("progCv"), $("progTip"), ratio);
+        requestAnimationFrame(loop);
+        return;
+      }
+
+      // Live WASAPI 808 Bass Glow & BPM-Locked Vinyl Rotation
+      if (state.isPlaying && au.live) {
+        const kick = Math.max(au.sub, au.bass);
+        $("coverGlow").style.transform = `scale(${(1 + kick * 0.24).toFixed(3)})`;
+        $("coverGlow").style.opacity = (0.46 + kick * 0.44).toFixed(2);
+        const spinSec = Math.max(2.4, Math.min(6.4, (60 / Math.max(70, Math.min(180, au.bpm))) * 8.2));
+        $("vinylDisc").style.animationDuration = spinSec.toFixed(2) + "s";
+      } else if (!state.isPlaying) {
+        $("coverGlow").style.transform = "";
+        $("coverGlow").style.opacity = "";
+      }
+
       if (state.isAllTheLove) {
         if (window.CinematicFX.drawAllTheLoveCardInner) window.CinematicFX.drawAllTheLoveCardInner($("cardInnerCv"), time, state);
         if (!state.showLyrics && window.CinematicFX.drawAllTheLoveCoverHalo) window.CinematicFX.drawAllTheLoveCoverHalo($("coverHaloCv"), time, state);
@@ -2511,14 +2822,25 @@
         window.CinematicFX.drawColorAmericanFlag($("lyricsFlagCv"), time, state.isPlaying);
       }
       window.CinematicFX.drawBackground($("bgFxCv"), dt, time, state);
+      drawLiveDropOverlay($("bgFxCv"), dt);
       if (!window.CinematicFX.drawSpecialBar($("progCv"), $("progTip"), ratio, time, state)) {
         window.BorderFX.drawProgressBar($("progCv"), $("progTip"), ratio, dt, time, shimmerPos, hovering, state);
       }
+      let bannerShown = false;
       if (window.CinematicFX.drawBeatSwitchMarkers) {
         const bsHit = window.CinematicFX.drawBeatSwitchMarkers($("progCv"), state.durationMs, state.progressMs, time, state.trackMeta);
         if (bsHit && bsHit.label) {
           $("bsBanner").textContent = bsHit.label;
           $("bsBanner").style.opacity = String(bsHit.alpha);
+          $("bsBanner").classList.remove("hidden");
+          bannerShown = true;
+        }
+      }
+      if (!bannerShown) {
+        if (au.dropBanner > 0) {
+          au.dropBanner = Math.max(0, au.dropBanner - dt);
+          $("bsBanner").textContent = `⚡ LIVE DROP · ${au.bpm} BPM`;
+          $("bsBanner").style.opacity = String(Math.min(1, au.dropBanner));
           $("bsBanner").classList.remove("hidden");
         } else {
           $("bsBanner").classList.add("hidden");
@@ -2541,10 +2863,13 @@
       }
       $("roomBtn").classList.remove("hidden");
       $("vizBtn").classList.remove("hidden");
+      $("calmBtn").classList.remove("hidden");
       $("cinemaBtn").classList.remove("hidden");
       $("logoutBtn").classList.remove("hidden");
       $("mainLayout").classList.remove("hidden");
       syncVizUI();
+      syncCalmUI();
+      startWasapiPoller();
       initSdk();
       spApi("me").then(r => {
         if (r.ok && r.data) {
