@@ -456,6 +456,62 @@
       box-shadow:0 0 12px rgba(250,204,21,.72);
     }
 
+    /* PLAYBOI CARTI — I AM MUSIC (35-TRACK 7-LAYER BRUTALIST OPIUM × SWAMP IZZO UNIVERSE) */
+    .stage.iam-stage {
+      background:
+        radial-gradient(ellipse 75% 60% at 22% 20%, color-mix(in srgb, var(--iam-acc, #ef4444) 24%, transparent), transparent 64%),
+        radial-gradient(ellipse 68% 58% at 80% 78%, color-mix(in srgb, var(--iam-acc2, #f4f4f5) 16%, transparent), transparent 65%),
+        linear-gradient(155deg, var(--iam-bg1, #0c0c0f) 0%, var(--iam-bg2, #18181d) 52%, #07070a 100%);
+    }
+    .stage.iam-stage .bg-blur { opacity:.22; filter:blur(72px) saturate(90%) brightness(.36); }
+    .iam-mode .player-card {
+      background:linear-gradient(150deg, rgba(16,16,21,.84), rgba(8,8,12,.92));
+      border-color:color-mix(in srgb, var(--iam-acc, #ef4444) 36%, rgba(255,255,255,.18));
+      box-shadow:0 28px 72px rgba(0,0,0,.78), inset 0 1px 0 rgba(255,255,255,.18);
+    }
+    .iam-mode .upper, .iam-mode .lyrics-shell, .iam-mode .prog-row, .iam-mode .time-row, .iam-mode .ctrls { position:relative; z-index:5; }
+    .iam-mode .cover-img {
+      border:1.5px solid color-mix(in srgb, var(--iam-acc, #ef4444) 55%, #ffffff);
+      box-shadow:0 18px 42px rgba(0,0,0,.78), 0 0 22px color-mix(in srgb, var(--iam-acc, #ef4444) 30%, transparent);
+    }
+    .iam-mode .title {
+      letter-spacing:.04em; text-transform:uppercase;
+      background:linear-gradient(90deg, #ffffff 0%, var(--iam-acc, #ef4444) 36%, #ffffff 62%, var(--iam-acc2, #f4f4f5) 86%, #ffffff 100%);
+      background-size:240% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+      animation:atlGoldFlow 3.8s ease-in-out infinite;
+      filter:drop-shadow(0 0 16px color-mix(in srgb, var(--iam-acc, #ef4444) 48%, transparent));
+    }
+    .iam-mode .artist { color:rgba(248,250,252,.9); }
+    .lyrics-shell.iam-lyrics {
+      border:1px solid color-mix(in srgb, var(--iam-acc, #ef4444) 34%, rgba(255,255,255,.16));
+      background:linear-gradient(160deg, rgba(14,14,19,.82), rgba(7,7,11,.88));
+    }
+    .lyrics-shell.iam-lyrics .lyrics-box {
+      padding:16px 18px;
+      mask-image:linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
+      -webkit-mask-image:linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
+    }
+    .lyrics-shell.iam-lyrics .lyric-line {
+      color:rgba(228,228,231,.38); padding:4px 10px; border-radius:10px; filter:blur(.4px);
+    }
+    .lyrics-shell.iam-lyrics .lyric-line:hover { color:rgba(248,250,252,.82); filter:blur(0); }
+    .lyrics-shell.iam-lyrics .lyric-line.active {
+      position:relative; font-size:20px; font-weight:900; filter:blur(0); padding-bottom:7px; transform:translateX(5px);
+      background:linear-gradient(90deg, #ffffff 0%, var(--iam-acc, #ef4444) 45%, #ffffff 78%, var(--iam-acc2, #f4f4f5) 100%);
+      background-size:220% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+      animation:atlGoldFlow 3.2s ease-in-out infinite;
+      filter:drop-shadow(0 0 14px color-mix(in srgb, var(--iam-acc, #ef4444) 55%, transparent));
+    }
+    .lyrics-shell.iam-lyrics .lyric-line.active::before {
+      content:"00 // "; font-family:monospace; font-size:13px;
+      color:var(--iam-acc, #ef4444); -webkit-text-fill-color:var(--iam-acc, #ef4444);
+    }
+    .lyrics-shell.iam-lyrics .lyric-line.active::after {
+      content:""; position:absolute; left:10px; bottom:0; width:60%; max-width:260px; height:2px; border-radius:99px;
+      background:linear-gradient(90deg, var(--iam-acc, #ef4444), #ffffff, var(--iam-acc2, #f4f4f5), var(--iam-acc, #ef4444));
+      background-size:200% 100%; animation:atlLineSweep 2s linear infinite;
+    }
+
     .prog-row { display:flex; align-items:center; gap:8px; }
     .honor-badge { width:28px; height:28px; flex-shrink:0; }
     .honor-badge svg { width:100%; height:100%; }
@@ -833,20 +889,25 @@
       const isAsap = /a\$ap rocky|asap rocky/i.test(state.trackMeta.artists || "");
       const isAtl = state.cinematic?.scene === "ye_all_the_love";
       const isNl = state.cinematic?.scene === "don_new_life";
+      const isIam = state.cinematic?.scene === "iam_music";
       state.isAsapLyrics = isAsap;
       state.isAllTheLove = isAtl;
       state.isNewLife = isNl;
+      state.isIamMusic = isIam;
       $("stage").classList.toggle("nl-stage", isNl);
+      $("stage").classList.toggle("iam-stage", isIam);
       $("fxWrap").classList.toggle("atl-mode", isAtl);
       $("fxWrap").classList.toggle("nl-mode", isNl);
+      $("fxWrap").classList.toggle("iam-mode", isIam);
       if (!isAtl) $("fxWrap").classList.remove("atl-ascending");
-      $("cardInnerCv").classList.toggle("hidden", !(isAtl || isNl));
-      $("coverHaloCv").classList.toggle("hidden", !(isAtl || isNl));
-      $("lyricsShell").classList.toggle("asap-usa", isAsap && !isAtl && !isNl);
+      $("cardInnerCv").classList.toggle("hidden", !(isAtl || isNl || isIam));
+      $("coverHaloCv").classList.toggle("hidden", !(isAtl || isNl || isIam));
+      $("lyricsShell").classList.toggle("asap-usa", isAsap && !isAtl && !isNl && !isIam);
       $("lyricsShell").classList.toggle("atl-lyrics", isAtl);
       $("lyricsShell").classList.toggle("nl-lyrics", isNl);
-      $("lyricsFlagCv").classList.toggle("hidden", !(isAsap || isAtl || isNl));
-      $("lyricsFlagScrim").classList.toggle("hidden", !(isAsap && !isAtl && !isNl));
+      $("lyricsShell").classList.toggle("iam-lyrics", isIam);
+      $("lyricsFlagCv").classList.toggle("hidden", !(isAsap || isAtl || isNl || isIam));
+      $("lyricsFlagScrim").classList.toggle("hidden", !(isAsap && !isAtl && !isNl && !isIam));
       if (isAtl) {
         state.palette = { c1: "#d97706", c2: "#9f1239", accent: "#fde68a", ember: "#fef08a" };
         document.documentElement.style.setProperty("--c1", "#d97706");
@@ -859,6 +920,17 @@
         document.documentElement.style.setProperty("--c2", "#e4e4e7");
         document.documentElement.style.setProperty("--accent", "#facc15");
         document.documentElement.style.setProperty("--ember", "#fef08a");
+      } else if (isIam && state.cinematic?.iamMeta) {
+        const im = state.cinematic.iamMeta;
+        state.palette = { c1: im.acc, c2: im.acc2, accent: im.acc, ember: "#ffffff" };
+        document.documentElement.style.setProperty("--iam-acc", im.acc);
+        document.documentElement.style.setProperty("--iam-acc2", im.acc2);
+        document.documentElement.style.setProperty("--iam-bg1", im.bg1);
+        document.documentElement.style.setProperty("--iam-bg2", im.bg2);
+        document.documentElement.style.setProperty("--c1", im.acc);
+        document.documentElement.style.setProperty("--c2", im.acc2);
+        document.documentElement.style.setProperty("--accent", im.acc);
+        document.documentElement.style.setProperty("--ember", "#ffffff");
       }
     }
 
@@ -1853,6 +1925,10 @@
 
     // 5. Album Lore Archive & Modal (40+ curated album stories + automatic live Spotify metadata fallback)
     const ALBUM_LORES = [
+      { m: ["i am music", "sorry 4 da wait", "pop out", "evil j0rdan", "evil jordan", "0pm babi", "opm babi", "rather lie", "south atlanta baby", "cocaine nose", "olympian", "backd00r", "good credit", "mojo jojo", "like weezy", "different day", "backr00ms", "fomdj", "all red"],
+        tag: "I AM MUSIC · 00 YVL × SWAMP IZZO", prod: "F1lthy, Cardo, Ojivolta, Metro Boomin, Ye, Wheezy, Bnyx",
+        story: "4 yılı aşkın gizemli bekleyişin ardından 14 Mart 2025'te çıkan 30 şarkılık dev albüm (ve 25 Mart'taki SORRY 4 DA WAIT Deluxe sürümü), Playboi Carti'yi WLR'nin 'baby voice' döneminden derin sesli endüstriyel trap ve 2000'ler Atlanta mixtape kültürüne taşıdı. Efsane Atlanta DJ'i Swamp Izzo'nun sunumuyla birbirine bağlanan albümde Kendrick Lamar, Travis Scott, The Weeknd, Future, Lil Uzi Vert, Young Thug, Skepta, Ty Dolla $ign ve Jhené Aiko yer alıyor.",
+        facts: [["Çıkış", "14 Mart 2025 · 30 Parça (+4 Deluxe)"], ["Sample'lar", "Dopplereffekt, SpaceGhostPurrp, Ashanti, Rich Kidz, Beverley Knight"], ["Sunucu", "DJ Swamp Izzo · 00 / YVL"]] },
       { m: ["nitrous", "new life"], tag: "NITROUS · Don Toliver × Ye × JT", prod: "Don Toliver, Cactus Jack (Orchid Synth)",
         story: "Don Toliver'ın 2026 çıkışlı 6. stüdyo albümü NITROUS'un (OCTANE devamı) 4. parçası olan NEW LIFE, Kanye West (Ye) ve Justin Timberlake'i aynı stadyum ölçeğinde buluşturuyor. 'Galaksiler arası bando (intergalactic marching band)' ve Yeezus çapında endüstriyel vuruşlarla yükselen parça; Don Toliver'ın karanlık itiraflarıyla Ye'nin 'Head heavy holding this crown / Ride on this wave til you drown' nakaratını birleştiriyor.",
         facts: [["Kadro", "Don Toliver × Ye × Justin Timberlake"], ["Albüm", "NITROUS · 4. Parça (4 Aralık 2026)"], ["Estetik", "Açık Kül Titanyum · Fren Kaliperi Sarı · Redline"]] },
@@ -2157,6 +2233,10 @@
         if (window.CinematicFX.drawNewLifeCardInner) window.CinematicFX.drawNewLifeCardInner($("cardInnerCv"), time, state);
         if (!state.showLyrics && window.CinematicFX.drawNewLifeCoverHalo) window.CinematicFX.drawNewLifeCoverHalo($("coverHaloCv"), time, state);
         if (state.showLyrics && window.CinematicFX.drawNewLifeLyricsBg) window.CinematicFX.drawNewLifeLyricsBg($("lyricsFlagCv"), time, state);
+      } else if (state.isIamMusic) {
+        if (window.CinematicFX.drawIamMusicCardInner) window.CinematicFX.drawIamMusicCardInner($("cardInnerCv"), time, state);
+        if (!state.showLyrics && window.CinematicFX.drawIamMusicCoverHalo) window.CinematicFX.drawIamMusicCoverHalo($("coverHaloCv"), time, state);
+        if (state.showLyrics && window.CinematicFX.drawIamMusicLyricsBg) window.CinematicFX.drawIamMusicLyricsBg($("lyricsFlagCv"), time, state);
       } else if (state.showLyrics && state.isAsapLyrics && window.CinematicFX.drawColorAmericanFlag) {
         window.CinematicFX.drawColorAmericanFlag($("lyricsFlagCv"), time, state.isPlaying);
       }
