@@ -2837,14 +2837,7 @@
         }
       }
       if (!bannerShown) {
-        if (au.dropBanner > 0) {
-          au.dropBanner = Math.max(0, au.dropBanner - dt);
-          $("bsBanner").textContent = `⚡ LIVE DROP · ${au.bpm} BPM`;
-          $("bsBanner").style.opacity = String(Math.min(1, au.dropBanner));
-          $("bsBanner").classList.remove("hidden");
-        } else {
-          $("bsBanner").classList.add("hidden");
-        }
+        $("bsBanner").classList.add("hidden");
       }
       if (!window.CinematicFX.drawForeground($("borderCv"), 14, 24, dt, time, state)) {
         window.BorderFX.drawBorderFx($("borderCv"), 14, 24, dt, time, state);
