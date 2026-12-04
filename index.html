@@ -391,6 +391,71 @@
       box-shadow:0 0 10px rgba(253,230,138,.75);
     }
 
+    /* DON TOLIVER — NEW LIFE (NITROUS 2026) 7-LAYER LIGHT-ASH × TITANIUM × CALIPER YELLOW THEME */
+    .stage.nl-stage {
+      background:
+        radial-gradient(ellipse 74% 64% at 18% 16%, rgba(250,204,21,.22), transparent 60%),
+        radial-gradient(ellipse 76% 64% at 84% 80%, rgba(248,250,252,.28), transparent 64%),
+        radial-gradient(ellipse 52% 46% at 82% 16%, rgba(239,68,68,.14), transparent 64%),
+        linear-gradient(155deg, #5d626c 0%, #737985 46%, #4a4f59 100%);
+    }
+    .stage.nl-stage .bg-blur { opacity:.18; filter:blur(72px) saturate(45%) brightness(.95); }
+    .stage.nl-stage .a1 { opacity:.36; }
+    .stage.nl-stage .a2 { opacity:.32; }
+    .stage.nl-stage .status-pill, .stage.nl-stage .top-btn {
+      background:rgba(42,46,54,.52); border-color:rgba(255,255,255,.26); color:#f8fafc;
+    }
+    .stage.nl-stage .side.glass {
+      background:linear-gradient(155deg, rgba(66,71,81,.74), rgba(48,52,61,.82));
+      border-color:rgba(248,250,252,.28);
+      box-shadow:0 22px 58px rgba(18,20,26,.42), inset 0 1px 0 rgba(255,255,255,.28);
+    }
+    .nl-mode .player-card {
+      background:linear-gradient(150deg, rgba(72,77,87,.72), rgba(52,56,65,.80));
+      border-color:rgba(248,250,252,.34);
+      box-shadow:0 26px 68px rgba(18,20,26,.45), inset 0 1px 0 rgba(255,255,255,.36), inset 0 0 42px rgba(255,255,255,.08);
+    }
+    .nl-mode .upper, .nl-mode .lyrics-shell, .nl-mode .prog-row, .nl-mode .time-row, .nl-mode .ctrls { position:relative; z-index:5; }
+    .nl-mode .cover-img { border:1.5px solid rgba(250,204,21,.55); box-shadow:0 18px 40px rgba(0,0,0,.55), 0 0 22px rgba(250,204,21,.22); }
+    .nl-mode .title {
+      letter-spacing:.05em;
+      background:linear-gradient(90deg, #ffffff 0%, #d4d4d8 26%, #facc15 50%, #ffffff 74%, #e4e4e7 100%);
+      background-size:240% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+      animation:atlGoldFlow 4.2s ease-in-out infinite;
+      filter:drop-shadow(0 0 14px rgba(250,204,21,.36)) drop-shadow(0 2px 10px rgba(0,0,0,.6));
+    }
+    .nl-mode .artist { color:rgba(248,250,252,.92); }
+    .lyrics-shell.nl-lyrics {
+      border:1px solid rgba(248,250,252,.28);
+      background:linear-gradient(160deg, rgba(58,63,72,.62), rgba(44,48,56,.72));
+      box-shadow:inset 0 0 36px rgba(255,255,255,.07);
+    }
+    .lyrics-shell.nl-lyrics .lyrics-box {
+      padding:16px 18px;
+      mask-image:linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
+      -webkit-mask-image:linear-gradient(to bottom, transparent 0%, #000 13%, #000 87%, transparent 100%);
+    }
+    .lyrics-shell.nl-lyrics .lyric-line {
+      color:rgba(228,228,231,.44); padding:4px 10px; border-radius:10px; filter:blur(.4px);
+    }
+    .lyrics-shell.nl-lyrics .lyric-line:hover { color:rgba(248,250,252,.84); filter:blur(0); }
+    .lyrics-shell.nl-lyrics .lyric-line.active {
+      position:relative; font-size:20px; font-weight:850; filter:blur(0); padding-bottom:7px; transform:translateX(5px);
+      background:linear-gradient(90deg, #ffffff 0%, #e4e4e7 32%, #facc15 62%, #ffffff 85%, #d4d4d8 100%);
+      background-size:240% 100%; -webkit-background-clip:text; background-clip:text; color:transparent;
+      animation:atlGoldFlow 3.4s ease-in-out infinite;
+      filter:drop-shadow(0 0 16px rgba(250,204,21,.45)) drop-shadow(0 0 24px rgba(255,255,255,.18));
+    }
+    .lyrics-shell.nl-lyrics .lyric-line.active::before {
+      content:"⚡ "; color:#facc15; -webkit-text-fill-color:#facc15; text-shadow:0 0 12px rgba(250,204,21,.95);
+    }
+    .lyrics-shell.nl-lyrics .lyric-line.active::after {
+      content:""; position:absolute; left:10px; bottom:0; width:60%; max-width:260px; height:2px; border-radius:99px;
+      background:linear-gradient(90deg, #71717a, #ffffff, #facc15, #ef4444, #71717a);
+      background-size:200% 100%; animation:atlLineSweep 2.4s linear infinite;
+      box-shadow:0 0 12px rgba(250,204,21,.72);
+    }
+
     .prog-row { display:flex; align-items:center; gap:8px; }
     .honor-badge { width:28px; height:28px; flex-shrink:0; }
     .honor-badge svg { width:100%; height:100%; }
@@ -767,21 +832,32 @@
       $("progWrap").classList.toggle("horse-tall", isU || state.cinematic?.specialBar === "concorde");
       const isAsap = /a\$ap rocky|asap rocky/i.test(state.trackMeta.artists || "");
       const isAtl = state.cinematic?.scene === "ye_all_the_love";
+      const isNl = state.cinematic?.scene === "don_new_life";
       state.isAsapLyrics = isAsap;
       state.isAllTheLove = isAtl;
+      state.isNewLife = isNl;
+      $("stage").classList.toggle("nl-stage", isNl);
       $("fxWrap").classList.toggle("atl-mode", isAtl);
+      $("fxWrap").classList.toggle("nl-mode", isNl);
       if (!isAtl) $("fxWrap").classList.remove("atl-ascending");
-      $("cardInnerCv").classList.toggle("hidden", !isAtl);
-      $("coverHaloCv").classList.toggle("hidden", !isAtl);
-      $("lyricsShell").classList.toggle("asap-usa", isAsap && !isAtl);
+      $("cardInnerCv").classList.toggle("hidden", !(isAtl || isNl));
+      $("coverHaloCv").classList.toggle("hidden", !(isAtl || isNl));
+      $("lyricsShell").classList.toggle("asap-usa", isAsap && !isAtl && !isNl);
       $("lyricsShell").classList.toggle("atl-lyrics", isAtl);
-      $("lyricsFlagCv").classList.toggle("hidden", !(isAsap || isAtl));
-      $("lyricsFlagScrim").classList.toggle("hidden", !(isAsap && !isAtl));
+      $("lyricsShell").classList.toggle("nl-lyrics", isNl);
+      $("lyricsFlagCv").classList.toggle("hidden", !(isAsap || isAtl || isNl));
+      $("lyricsFlagScrim").classList.toggle("hidden", !(isAsap && !isAtl && !isNl));
       if (isAtl) {
         state.palette = { c1: "#d97706", c2: "#9f1239", accent: "#fde68a", ember: "#fef08a" };
         document.documentElement.style.setProperty("--c1", "#d97706");
         document.documentElement.style.setProperty("--c2", "#9f1239");
         document.documentElement.style.setProperty("--accent", "#fde68a");
+        document.documentElement.style.setProperty("--ember", "#fef08a");
+      } else if (isNl) {
+        state.palette = { c1: "#facc15", c2: "#e4e4e7", accent: "#facc15", ember: "#fef08a" };
+        document.documentElement.style.setProperty("--c1", "#facc15");
+        document.documentElement.style.setProperty("--c2", "#e4e4e7");
+        document.documentElement.style.setProperty("--accent", "#facc15");
         document.documentElement.style.setProperty("--ember", "#fef08a");
       }
     }
@@ -1777,6 +1853,9 @@
 
     // 5. Album Lore Archive & Modal (40+ curated album stories + automatic live Spotify metadata fallback)
     const ALBUM_LORES = [
+      { m: ["nitrous", "new life"], tag: "NITROUS · Don Toliver × Ye × JT", prod: "Don Toliver, Cactus Jack (Orchid Synth)",
+        story: "Don Toliver'ın 2026 çıkışlı 6. stüdyo albümü NITROUS'un (OCTANE devamı) 4. parçası olan NEW LIFE, Kanye West (Ye) ve Justin Timberlake'i aynı stadyum ölçeğinde buluşturuyor. 'Galaksiler arası bando (intergalactic marching band)' ve Yeezus çapında endüstriyel vuruşlarla yükselen parça; Don Toliver'ın karanlık itiraflarıyla Ye'nin 'Head heavy holding this crown / Ride on this wave til you drown' nakaratını birleştiriyor.",
+        facts: [["Kadro", "Don Toliver × Ye × Justin Timberlake"], ["Albüm", "NITROUS · 4. Parça (4 Aralık 2026)"], ["Estetik", "Açık Kül Titanyum · Fren Kaliperi Sarı · Redline"]] },
       { m: ["bully", "all the love"], tag: "BULLY · Fairuz 1963 × Talkbox", prod: "Ye, André Troutman, Che Pope, Quadwoofer",
         story: "Ye'nin 2026 tarihli 12. stüdyo albümü BULLY'nin kalbi sayılan ALL THE LOVE, efsane Lübnanlı sanatçı Fairuz'un Rahbani Kardeşler imzalı 1963 klasiği 'Fayek Alaya (فايق عليا)' parçasını sample'lıyor. Talkbox efsanesi André Troutman'ın 02:09–02:41 arasındaki ilahi yükselişiyle birleşen parça, 'Wounds get healed with time' dizeleriyle kırıkların altınla iyileşmesini anlatıyor.",
         facts: [["Ana Sample", "Fairuz — Fayek Alaya (1963, Beyrut)"], ["Talkbox", "André Troutman (02:09–02:41 Zirve)"], ["Albüm", "BULLY · 4. Parça (2026)"]] },
@@ -2074,6 +2153,10 @@
         if (window.CinematicFX.getAllTheLoveAscensionLevel) {
           $("fxWrap").classList.toggle("atl-ascending", window.CinematicFX.getAllTheLoveAscensionLevel() > 0.22);
         }
+      } else if (state.isNewLife) {
+        if (window.CinematicFX.drawNewLifeCardInner) window.CinematicFX.drawNewLifeCardInner($("cardInnerCv"), time, state);
+        if (!state.showLyrics && window.CinematicFX.drawNewLifeCoverHalo) window.CinematicFX.drawNewLifeCoverHalo($("coverHaloCv"), time, state);
+        if (state.showLyrics && window.CinematicFX.drawNewLifeLyricsBg) window.CinematicFX.drawNewLifeLyricsBg($("lyricsFlagCv"), time, state);
       } else if (state.showLyrics && state.isAsapLyrics && window.CinematicFX.drawColorAmericanFlag) {
         window.CinematicFX.drawColorAmericanFlag($("lyricsFlagCv"), time, state.isPlaying);
       }
