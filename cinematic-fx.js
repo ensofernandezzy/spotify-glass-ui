@@ -665,6 +665,14 @@
       return { scene: seed % 2 === 0 ? "carti_vamp" : "carti_sky", specialBar: "vamp_fangs", plasticSheen: false, seedVar };
     }
 
+    // 2.5. DON TOLIVER — NEW LIFE (NITROUS 2026) 7-LAYER LIGHT-ASH × TITANIUM × CALIPER YELLOW MASTERPIECE!
+    const isDonNewLife = (/new\s+life/i.test(track)) && (
+      artist.includes("don toliver") || album.includes("nitrous")
+    );
+    if (isDonNewLife) {
+      return { scene: "don_new_life", specialBar: "don_new_life", plasticSheen: false, seedVar };
+    }
+
     // 3. KANYE WEST / YE (Every single album + museum-grade ALL THE LOVE 7-layer masterpiece for BULLY & BULLY DELUXE!)
     const isYeAllTheLove = (/all\s+the\s+love|gas\s+chambers/i.test(track)) && (
       artist.includes("kanye") || artist.includes("troutman") || artist.includes("¥$") || artist.includes("yzy") || /\bye\b/.test(artist) || album.includes("bully")
@@ -921,6 +929,8 @@
       }
     } else if (sc === "ye_all_the_love") {
       drawAllTheLoveBg(ctx, W, H, cx, cy, dt, time, state);
+    } else if (sc === "don_new_life") {
+      drawNewLifeBg(ctx, W, H, cx, cy, dt, time, state);
     } else if (sc && sc.startsWith("future_")) {
       drawFutureBackground(ctx, W, H, cx, cy, dt, time, cin, playing);
     }
@@ -1445,7 +1455,7 @@
     if (!cin) return false;
     const sc = cin.scene;
     const isFuture = Boolean(sc && sc.startsWith("future_"));
-    if (!isFuture && !["ye_all_the_love", "carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "thug_slatt_king", "wayne_lighter", "wayne_martian", "asap_fashion", "asap_longlive", "asap_wild", "asap_livelove", "asap_purple", "asap_testing", "asap_testing_hard", "asap_electric", "asap_ruby"].includes(sc)) {
+    if (!isFuture && !["ye_all_the_love", "don_new_life", "carti_vamp", "carti_sky", "thug_slime", "thug_sp5der", "thug_slatt_king", "wayne_lighter", "wayne_martian", "asap_fashion", "asap_longlive", "asap_wild", "asap_livelove", "asap_purple", "asap_testing", "asap_testing_hard", "asap_electric", "asap_ruby"].includes(sc)) {
       return false; // Let BorderFX draw the 100-effect border on top of our cinematic background!
     }
 
@@ -1645,6 +1655,8 @@
       }
     } else if (sc === "ye_all_the_love") {
       drawAllTheLoveFg(ctx, bx, by, bw, bh, br, dt, time, playing);
+    } else if (sc === "don_new_life") {
+      drawNewLifeFg(ctx, bx, by, bw, bh, br, dt, time, playing);
     } else if (isFuture) {
       drawFutureForeground(ctx, bx, by, bw, bh, br, dt, time, cin, playing);
     }
@@ -2049,6 +2061,8 @@
       }
     } else if (mode === "ye_all_the_love") {
       drawAllTheLoveBar(ctx, w, h, mid, ex, time, playing, state);
+    } else if (mode === "don_new_life") {
+      drawNewLifeBar(ctx, w, h, mid, ex, time, playing);
     } else if (mode.startsWith("future_")) {
       drawFutureBar(ctx, w, h, mid, ex, ratio, time, mode, playing, state);
     }
@@ -2582,6 +2596,298 @@
     return atlAscSmooth;
   }
 
+  // ========= DON TOLIVER — NEW LIFE (NITROUS 2026) 7-LAYER LIGHT-ASH × TITANIUM × CALIPER YELLOW =========
+  const nlSparks = Array.from({ length: 54 }, (_, i) => ({
+    x: (i * 0.091 + 0.03) % 1, y: (i * 0.149 + 0.05) % 1,
+    vx: 0.04 + (i % 5) * 0.018, vy: ((i % 2 === 0 ? 1 : -1) * 0.008),
+    r: 1.0 + (i % 4) * 0.55, ph: i * 0.7,
+    col: i % 6 === 0 ? "#ef4444" : (i % 3 === 0 ? "#facc15" : "#f4f4f5"),
+  }));
+  const nlVeins = [
+    [[0, 0.24], [0.05, 0.20], [0.11, 0.23], [0.16, 0.17]],
+    [[0.05, 0.20], [0.09, 0.13]],
+    [[1, 0.76], [0.94, 0.80], [0.88, 0.75], [0.82, 0.81]],
+    [[0.94, 0.80], [0.90, 0.88]],
+  ];
+
+  function drawNewLifeBg(ctx, W, H, cx, cy, dt, time, state) {
+    const playing = state.isPlaying;
+    const t = playing ? time : 1.6;
+
+    // Intergalactic marching-band rhythmic shockwave rings in brushed silver & racing caliper yellow
+    const marchPulse = Math.pow(0.5 + 0.5 * Math.sin(t * 4.4), 3);
+    for (let r = 0; r < 5; r++) {
+      const p = ((t * 0.22 + r * 0.2) % 1);
+      const rad = 70 + p * Math.max(W, H) * 0.62;
+      ctx.beginPath(); ctx.ellipse(cx, cy, rad * 1.18, rad * 0.78, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = r % 2 === 0
+        ? `rgba(250, 204, 21, ${(1 - p) * (0.22 + marchPulse * 0.14)})`
+        : `rgba(248, 250, 252, ${(1 - p) * (0.20 + marchPulse * 0.12)})`;
+      ctx.lineWidth = 1.4; ctx.stroke();
+    }
+
+    // High-speed NITROUS titanium & caliper-yellow speed streaks
+    for (let i = 0; i < 20; i++) {
+      const y = ((i + 0.5) / 20) * H;
+      const len = 75 + (i % 4) * 55;
+      const spd = 290 + (i % 3) * 145;
+      const x = W - (((t * spd + i * 117) % (W + len)));
+      const g = ctx.createLinearGradient(x, y, x + len, y);
+      g.addColorStop(0, "rgba(255,255,255,0)");
+      g.addColorStop(0.75, i % 4 === 0 ? "rgba(250,204,21,0.26)" : (i % 9 === 0 ? "rgba(239,68,68,0.22)" : "rgba(248,250,252,0.20)"));
+      g.addColorStop(1, "rgba(255,255,255,0.44)");
+      ctx.strokeStyle = g; ctx.lineWidth = i % 5 === 0 ? 1.8 : 1.1;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+    }
+
+    // Surging Liquid-Ash & Chrome Horizon Wave ("Ride on this wave 'til you drown")
+    for (let w = 0; w < 3; w++) {
+      const baseY = H * (0.76 + w * 0.075);
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 12) {
+        const y = baseY
+          + Math.sin(x * 0.012 - t * (2.4 + w * 0.5) + w * 1.3) * 18
+          + Math.cos(x * 0.028 + t * 3.1) * 5;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H); ctx.closePath();
+      const wg = ctx.createLinearGradient(0, baseY - 24, 0, H);
+      wg.addColorStop(0, w === 0 ? "rgba(250,204,21,0.16)" : "rgba(248,250,252,0.14)");
+      wg.addColorStop(1, "rgba(74,79,89,0)");
+      ctx.fillStyle = wg; ctx.fill();
+    }
+
+    // Subtle clinical garage telemetry whispers
+    ctx.save();
+    ctx.font = "700 10.5px monospace"; ctx.fillStyle = "rgba(248,250,252,0.28)";
+    ctx.fillText("N₂O PRESS // 1050 PSI · LIGHT ASH TITANIUM", 26, H - 22);
+    ctx.textAlign = "right";
+    ctx.fillText("RPM 8400 · CACTUS JACK // NEW LIFE", W - 26, H - 22);
+    ctx.restore();
+
+    // Drifting titanium dust, yellow sparks & redline embers
+    for (const p of nlSparks) {
+      if (playing) {
+        p.x = (p.x + p.vx * dt) % 1;
+        p.y = (p.y + p.vy * dt + 1) % 1;
+      }
+      ctx.globalAlpha = 0.25 + Math.sin(t * 4 + p.ph) * 0.22;
+      ctx.fillStyle = p.col; ctx.shadowColor = p.col; ctx.shadowBlur = 7;
+      ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+
+  function drawNewLifeFg(ctx, bx, by, bw, bh, br, dt, time, playing) {
+    const t = playing ? time : 1.6;
+
+    // Brushed titanium chrome to caliper yellow perimeter
+    const perG = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+    perG.addColorStop(0, "#f8fafc"); perG.addColorStop(0.38, "#d4d4d8");
+    perG.addColorStop(0.75, "#facc15"); perG.addColorStop(1, "#ef4444");
+    rr(ctx, bx, by, bw, bh, br);
+    ctx.strokeStyle = perG; ctx.globalAlpha = 0.62; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // 4 Sharp Racing Caliper Corner Lock Brackets
+    const cl = 17;
+    ctx.save(); ctx.lineWidth = 2.6; ctx.lineCap = "round";
+    const drawCorner = (x, y, sx, sy, col) => {
+      ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.moveTo(x, y + sy * cl); ctx.lineTo(x, y); ctx.lineTo(x + sx * cl, y); ctx.stroke();
+    };
+    drawCorner(bx - 4, by - 4, 1, 1, "#facc15");
+    drawCorner(bx + bw + 4, by - 4, -1, 1, "#f8fafc");
+    drawCorner(bx - 4, by + bh + 4, 1, -1, "#f8fafc");
+    drawCorner(bx + bw + 4, by + bh + 4, -1, -1, "#facc15");
+    ctx.restore();
+
+    // Twin hyper-speed Liquid Titanium & Racing Yellow tracers orbiting perimeter
+    for (let k = 0; k < 2; k++) {
+      const head = (t * (0.14 + k * 0.05) + k * 0.5) % 1;
+      ctx.beginPath();
+      for (let s = 0; s < 26; s++) {
+        const pt = ptOnRect(head - s * 0.005, bx, by, bw, bh, br);
+        s === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.strokeStyle = k === 0 ? "#facc15" : "#f8fafc";
+      ctx.lineWidth = 2.6; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 14; ctx.stroke();
+      const tip = ptOnRect(head, bx, by, bw, bh, br);
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(tip.x, tip.y, 3.1, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    // Pressurized titanium / caliper-yellow / redline sparks venting from upper corners
+    if (playing && Math.random() < 0.38) {
+      const left = Math.random() < 0.5;
+      fgParts.push({
+        x: left ? bx + 14 : bx + bw - 14,
+        y: by + 6,
+        vx: (left ? -1 : 1) * (24 + Math.random() * 52),
+        vy: -(15 + Math.random() * 32),
+        life: 0.9, r: 1.8 + Math.random() * 1.7,
+        c: Math.random() < 0.18 ? "#ef4444" : (Math.random() < 0.58 ? "#facc15" : "#ffffff"),
+      });
+    }
+  }
+
+  function drawNewLifeBar(ctx, w, h, mid, ex, time, playing) {
+    const t = playing ? time : 1.6;
+
+    // Subtle racing telemetry ruler ticks under the bar
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.24)"; ctx.lineWidth = 1;
+    for (let x = 8; x < w - 8; x += 18) {
+      ctx.beginPath(); ctx.moveTo(x, mid + 5.5); ctx.lineTo(x, mid + (x % 54 === 8 ? 10 : 8)); ctx.stroke();
+    }
+
+    // Brushed titanium to vibrant racing caliper-yellow bar
+    const g = ctx.createLinearGradient(4, 0, ex, 0);
+    g.addColorStop(0, "#a1a1aa"); g.addColorStop(0.45, "#f4f4f5"); g.addColorStop(0.84, "#facc15"); g.addColorStop(1, "#ffffff");
+    ctx.beginPath(); ctx.moveTo(4, mid); ctx.lineTo(ex, mid);
+    ctx.strokeStyle = g; ctx.lineWidth = 4.2; ctx.shadowColor = "#facc15"; ctx.shadowBlur = 13; ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Roaring White-Hot -> Racing Yellow -> Redline Crimson Exhaust Afterburner Cone
+    if (playing) {
+      const fl = 20 + Math.sin(t * 32) * 7;
+      const fg = ctx.createLinearGradient(ex, mid, ex - fl, mid);
+      fg.addColorStop(0, "#ffffff");
+      fg.addColorStop(0.32, "#facc15");
+      fg.addColorStop(0.72, "rgba(239, 68, 68, 0.72)");
+      fg.addColorStop(1, "rgba(239, 68, 68, 0)");
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.moveTo(ex + 3, mid);
+      ctx.lineTo(ex - fl, mid - 5.5);
+      ctx.lineTo(ex - fl * 0.72, mid);
+      ctx.lineTo(ex - fl, mid + 5.5);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // Sharp white-hot diamond spark at tip
+    ctx.save(); ctx.translate(ex, mid);
+    ctx.fillStyle = "#ffffff"; ctx.shadowColor = "#facc15"; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(0, -4.4); ctx.lineTo(-4, 0); ctx.lineTo(0, 4.4); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawNewLifeCardInner(canvas, time, state) {
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.save(); ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+    const t = state.isPlaying ? time : 1.6;
+
+    // Ultra-subtle micro carbon-telemetry grid inside frosted ash glass
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.05)"; ctx.lineWidth = 1;
+    for (let x = 28; x < W; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 28; y < H; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    // Brushed titanium & caliper-yellow stress veins at card corners
+    const pulse = 0.45 + Math.sin(t * 2.2) * 0.22;
+    for (let v = 0; v < nlVeins.length; v++) {
+      const pts = nlVeins[v];
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => { i === 0 ? ctx.moveTo(px * W, py * H) : ctx.lineTo(px * W, py * H); });
+      ctx.strokeStyle = v % 2 === 0
+        ? `rgba(250, 204, 21, ${0.22 + pulse * 0.30})`
+        : `rgba(248, 250, 252, ${0.20 + pulse * 0.26})`;
+      ctx.lineWidth = 1.5; ctx.shadowColor = v % 2 === 0 ? "#facc15" : "#ffffff"; ctx.shadowBlur = 10; ctx.stroke();
+
+      const u = ((t * 0.38 + v * 0.25) % 1);
+      const seg = Math.min(pts.length - 2, Math.floor(u * (pts.length - 1)));
+      const lu = u * (pts.length - 1) - seg;
+      const sx = (pts[seg][0] + (pts[seg + 1][0] - pts[seg][0]) * lu) * W;
+      const sy = (pts[seg][1] + (pts[seg + 1][1] - pts[seg][1]) * lu) * H;
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    // Sweeping liquid-titanium chrome diagonal reflection beam across card glass
+    const beamX = ((t * 95) % (W + 260)) - 130;
+    const bgG = ctx.createLinearGradient(beamX - 70, 0, beamX + 70, H);
+    bgG.addColorStop(0, "rgba(255,255,255,0)");
+    bgG.addColorStop(0.5, "rgba(255,255,255,0.06)");
+    bgG.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = bgG; ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  function drawNewLifeCoverHalo(canvas, time, state) {
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.save(); ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) * 0.455;
+    ctx.clearRect(0, 0, W, H);
+    const t = state.isPlaying ? time : 1.6;
+
+    ctx.save(); ctx.translate(cx, cy);
+    const ticks = 36;
+    for (let i = 0; i < ticks; i++) {
+      const a = -Math.PI * 0.8 + (i / ticks) * Math.PI * 2;
+      const isRedline = i >= 28;
+      const activeTick = ((Math.floor(t * 14) % ticks) === i);
+      const inner = R - (i % 3 === 0 ? 7 : 3.5);
+      ctx.strokeStyle = isRedline ? "rgba(239, 68, 68, 0.94)" : (activeTick ? "#facc15" : "rgba(248, 250, 252, 0.42)");
+      ctx.lineWidth = i % 3 === 0 ? 1.8 : 1.1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+      ctx.lineTo(Math.cos(a) * R, Math.sin(a) * R);
+      ctx.stroke();
+    }
+    ctx.rotate(t * 0.9);
+    ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2.2; ctx.shadowColor = "#facc15"; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.arc(0, 0, R + 3, 0, Math.PI * 0.42); ctx.stroke();
+    ctx.strokeStyle = "#f8fafc"; ctx.shadowColor = "#ffffff";
+    ctx.beginPath(); ctx.arc(0, 0, R + 3, Math.PI, Math.PI * 1.24); ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawNewLifeLyricsBg(canvas, time, state) {
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.save(); ctx.scale(dpr, dpr);
+    const W = rect.width, H = rect.height;
+    ctx.clearRect(0, 0, W, H);
+    const t = state.isPlaying ? time : 1.6;
+
+    for (let r = 0; r < 3; r++) {
+      const p = ((t * 0.28 + r * 0.33) % 1);
+      ctx.beginPath(); ctx.arc(W * 0.84, H * 0.5, 25 + p * 125, 0, Math.PI * 2);
+      ctx.strokeStyle = r % 2 === 0
+        ? `rgba(250, 204, 21, ${(1 - p) * 0.24})`
+        : `rgba(248, 250, 252, ${(1 - p) * 0.20})`;
+      ctx.lineWidth = 1.4; ctx.stroke();
+    }
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 8) {
+      const y = H * 0.5 + Math.sin(x * 0.02 - t * 3.4) * 12 * Math.sin((x / W) * Math.PI);
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = "rgba(250, 204, 21, 0.28)"; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.restore();
+  }
+
   window.CinematicFX = {
     pickCinematicTheme,
     drawBackground,
@@ -2594,6 +2900,9 @@
     drawAllTheLoveCoverHalo,
     drawAllTheLoveLyricsBg,
     getAllTheLoveAscensionLevel,
+    drawNewLifeCardInner,
+    drawNewLifeCoverHalo,
+    drawNewLifeLyricsBg,
     clear,
   };
 })();
